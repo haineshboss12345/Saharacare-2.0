@@ -161,6 +161,7 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
                 </span>
               </label>
               {provider.is_sponsored ? <p className="mt-2 font-bold">{language === "ne" ? provider.sponsorship_label_ne : provider.sponsorship_label_en}</p> : null}
+              {provider.is_demo ? <p className="mt-2 text-sm text-muted">{t("integratedSampleNotice")}</p> : null}
               <details><summary className="min-h-12 cursor-pointer py-2 font-bold">{t("bookingViewDetails")}</summary>
                 <p>{provider.public_address ?? provider.facility_address}</p>
                 {provider.public_phone ?? provider.facility_phone ? <a className="flex min-h-12 items-center underline" href={`tel:${(provider.public_phone ?? provider.facility_phone ?? "").replace(/[^+0-9]/g, "")}`}>{t("bookingCallContact")}: {provider.public_phone ?? provider.facility_phone}</a> : null}
@@ -187,7 +188,7 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
       {selectedProvider?.doctor_profile_id ? <div hidden={step !== "booking"}>
         <AppointmentRequestForm key={`${selectedProvider.affiliation_id}:${selectedProvider.specialty_id}`} directoryMatch={selectedProvider}
           doctors={[{ id: selectedProvider.doctor_profile_id, full_name: selectedProvider.display_name }]} active={step === "booking"} onBackToDoctor={() => setStep("doctors")}
-          mode={patientId ? "caregiver" : "patient"} patient={patientId ? { id: patientId, full_name: patientName ?? t("approvedPatient") } : undefined} />
+          mode={patientId ? "caregiver" : "patient"} patient={{ id: patientId ?? "", full_name: patientName ?? t(patientId ? "approvedPatient" : "hbYou") }} />
       </div> : null}
     </>}
   </Card>;

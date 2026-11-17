@@ -38,6 +38,10 @@ export async function createBookingFixture(runtimePath) {
     insert into public.doctor_availability_overrides(doctor_id,override_date,override_type,start_time,end_time)
       select id,(clock_timestamp() at time zone 'Asia/Kathmandu')::date+7,'custom_hours','09:00','12:00' from public.profiles where role='doctor';`);
   await db.exec(await migration('20261115130918_exclude_demo_accounts_from_live_directory'));
+  await db.exec(await migration('20261117112647_enable_isolated_hospital_booking_demo'));
+  await db.exec(await migration('20261117125153_enable_verified_test_hospital_samples'));
+  await db.exec(await migration('20261117130659_allow_normal_test_sample_appointments'));
+  await db.exec(await migration('20261117132129_permit_authorized_test_sample_reads'));
     const date=(await db.query("select ((clock_timestamp() at time zone 'Asia/Kathmandu')::date+7)::text as date")).rows[0].date;
     return {db,date,uuid};
   } catch(error) {await db.close();throw error;}

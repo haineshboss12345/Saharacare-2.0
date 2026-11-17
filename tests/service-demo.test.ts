@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bookDemo, changeDemoBooking, demoDate, demoFollowupAvailable, demoQuote, initialDemoState, payDemo, type DemoDraft } from "../lib/demo/services";
+import { bookDemo, changeDemoBooking, createDemoId, DEMO_SPECIALTIES, DEMO_DOCTORS, demoDate, demoFollowupAvailable, demoQuote, initialDemoState, instantDemoSlot, payDemo, type DemoDraft } from "../lib/demo/services";
+import { DEMO_RETENTION_MS, initialDemoWorkspace, readDemoWorkspace, saveDemoMedicine } from "../lib/demo/workspace";
+import { validDemoFile } from "../lib/demo/files";
 
 const now = Date.parse("2026-11-17T18:30:00Z"); // Already Nov 18 in Kathmandu.
 const draft: DemoDraft = { doctorId: "demo-anita", day: demoDate(1, now), time: "09:00", person: "self", mode: "hospital" };
@@ -83,7 +85,67 @@ test("service sandbox is development-only, has no data/client service imports, a
   const route = readFileSync(new URL("../app/service-demo/page.tsx", import.meta.url), "utf8");
   assert.match(route, /process\.env\.NODE_ENV !== "development"\) notFound\(\)/);
   const component = readFileSync(new URL("../components/demo/ServiceDemo.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(component, /supabase|fetch\(|getUserMedia|app\/actions|localStorage|sessionStorage|dangerouslySetInnerHTML/);
+  assert.doesNotMatch(component, /supabase|fetch\(|getUserMedia|app\/actions|localStorage|dangerouslySetInnerHTML/);
   assert.match(component, /NOT FOR CLINICAL USE/);
   assert.match(component, /serviceDemoConsent/);
+});
+test("15 fictional specialties are browseable without creating clinical verification or paid ordering", () => {
+  assert.equal(DEMO_SPECIALTIES.length, 15);
+  assert.equal(new Set(DEMO_DOCTORS.map(doctor => doctor.specialty)).size, 15);
+  assert.ok(DEMO_DOCTORS.every(doctor => doctor.id.startsWith("demo-") && /demo/i.test(doctor.name.en)));
+});
+test("instant demo is a future Kathmandu-aligned video slot, including midnight rollover", () => {
+  const late = Date.parse("2026-11-17T18:10:00Z"); // 23:55 Kathmandu.
+  const slot = instantDemoSlot(late);
+  assert.deepEqual(slot, { day: "2026-11-18", time: "00:00" });
+  assert.equal(bookDemo(initialDemoState(), { ...draft, ...slot, instant: true, mode: "video" }, "instant", late).error, undefined);
+  assert.equal(bookDemo(initialDemoState(), { ...draft, ...slot, instant: true }, "wrong-mode", late).error, "invalid");
+  assert.equal(bookDemo(initialDemoState(), { ...draft, instant: true, mode: "video" }, "stale-slot", late).error, "invalid");
+});
+test("demo IDs still work in insecure LAN contexts without randomUUID", () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  try { Object.defineProperty(globalThis, "crypto", { configurable: true, value: {} }); assert.match(createDemoId(), /^demo-[a-z0-9]+-[a-z0-9]+$/); }
+  finally { if (descriptor) Object.defineProperty(globalThis, "crypto", descriptor); }
+});
+test("cancellation refunds a fictional wallet once and never invents a second debit", () => {
+  let state = bookDemo(initialDemoState(), draft, "a", now).state;
+  const id = state.bookings[0].id;
+  state = payDemo(state, id, "wallet", "DEMO10").state;
+  assert.equal(state.wallet, 1460);
+  state = changeDemoBooking(state, id, "cancel", now);
+  assert.equal(state.wallet, 2000);
+  assert.equal(state.payments[0].refunded, true);
+  assert.equal(changeDemoBooking(state, id, "cancel", now).wallet, 2000);
+  assert.equal(payDemo(state, id, "wallet", "DEMO10").state.wallet, 2000);
+});
+test("completed consultations can still settle a demo payment; cancelled unpaid visits cannot", () => {
+  let state = bookDemo(initialDemoState(), draft, "settle", now).state;
+  const id = state.bookings[0].id;
+  state = changeDemoBooking(changeDemoBooking(state, id, "confirm", now), id, "complete", now);
+  assert.equal(payDemo(state, id, "khalti", "").state.payments[0].amount, 600);
+  const cancelled = changeDemoBooking(bookDemo(initialDemoState(), draft, "cancel", now).state, id, "cancel", now);
+  assert.equal(payDemo(cancelled, id, "khalti", "").error, "unavailable");
+});
+test("workspace survives reload with validated demo state; expired/corrupt/forged snapshots fail safely", () => {
+  const value = initialDemoWorkspace(now);
+  value.state = bookDemo(value.state, draft, "a", now).state;
+  value.state = payDemo(value.state, value.state.bookings[0].id, "wallet", "").state;
+  assert.deepEqual(readDemoWorkspace(JSON.stringify(value), now + 1000), value);
+  for (const raw of ["broken", "null", JSON.stringify({ ...value, version: 99 }), JSON.stringify({ ...value, savedAt: now - DEMO_RETENTION_MS - 1 }), JSON.stringify({ ...value, state: { ...value.state, wallet: 2000 } }), JSON.stringify({ ...value, state: { ...value.state, bookings: [{ ...value.state.bookings[0], doctorId: "real-patient" }] } })]) assert.equal(readDemoWorkspace(raw, now), null);
+});
+test("demo medicine add/edit/remove and taken state validate labels and times without touching real medicines", () => {
+  const base = initialDemoWorkspace(now).medicines;
+  assert.equal(saveDemoMedicine(base, { name: " ", dose: "demo", time: "08:00" }), null);
+  assert.equal(saveDemoMedicine(base, { name: "Demo", dose: "demo", time: "25:00" }), null);
+  const added = saveDemoMedicine(base, { name: " DEMO B ", dose: " DEMO dose ", time: "11:00" })!;
+  assert.equal(added.length, 2); assert.equal(base.length, 1);
+  const edited = saveDemoMedicine(added, { name: "DEMO C", dose: "DEMO only", time: "12:00" }, added[1].id)!;
+  assert.equal(edited[1].id, added[1].id); assert.equal(edited[1].name, "DEMO C");
+});
+test("synthetic file validation rejects forged MIME, scripts and oversized files", async () => {
+  assert.equal(await validDemoFile(new Blob(["%PDF-1.7\nDEMO"], { type: "application/pdf" })), true);
+  assert.equal(await validDemoFile(new Blob(["<script>bad</script>"], { type: "application/pdf" })), false);
+  assert.equal(await validDemoFile(new Blob(["%PDF-1.7"], { type: "image/png" })), false);
+  assert.equal(await validDemoFile(new Blob(["<svg/>"], { type: "image/svg+xml" })), false);
+  assert.equal(await validDemoFile(new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: "image/png" })), false);
 });

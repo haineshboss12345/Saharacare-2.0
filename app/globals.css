@@ -82,3 +82,48 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted) / 0.72); }
 @media (max-width: 360px) {
   .patient-ui { font-size: min(var(--patient-text), 20px); }
 }
+
+/* Booking-only reference layout. Existing home, navigation and global tokens stay intact. */
+.hospital-booking { max-width: 62rem; margin-inline: auto; min-width: 0; overflow-wrap: anywhere; font-size: var(--patient-text); border: 1px solid rgb(var(--border)); border-radius: 1.375rem; background: rgb(var(--card)); }
+.hb-header { @apply bg-primary text-white; border-radius: 1.3rem 1.3rem 0 0; padding: 1rem 0.75rem 3rem; }
+.hb-back { display: grid; place-items: center; min-height: 48px; width: 48px; border-radius: 0.875rem; color: white; }
+.hb-back:hover { background: #ffffff20; }
+.hb-body { position: relative; padding: 0 1rem 0.75rem; }
+.hb-body > .hb-context:first-child, .hb-body > .hb-search:first-child { transform: translateY(-1.25rem); margin-bottom: 0; }
+.hb-context { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1rem; margin-bottom: 1.25rem; border: 1px solid rgb(var(--border)); border-radius: 1rem; background: rgb(var(--card)); }
+.hb-context-icon { @apply bg-blue-50 text-primary; display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 0.75rem; }
+.hb-search { display: flex; min-width: 0; min-height: 58px; align-items: center; gap: 0.75rem; padding: 0.65rem 1rem; margin-block: 1.25rem; border: 1px solid rgb(var(--border)); border-radius: 1rem; background: rgb(var(--card)); box-shadow: 0 4px 12px #0834300a; }
+.hb-search:focus-within { @apply outline-primary; outline-width: 2px; outline-style: solid; outline-offset: 2px; }
+.hb-search input { width: 100%; min-width: 0; min-height: 44px; padding-block: 0.25rem; background: transparent; font-size: 0.85em; }
+.hb-search input:focus-visible { box-shadow: none; }
+.hb-hospital-grid { display: grid; gap: 1.25rem; }
+.hb-hospital-card { width: 100%; min-width: 0; overflow: hidden; border: 2px solid rgb(var(--border)); border-radius: 1rem; text-align: start; background: rgb(var(--card)); transition: border-color 120ms; }
+.hb-hospital-card:hover, .hb-doctor-card:hover, .hb-department:hover, .hb-date-card:not(:disabled):hover, .hb-visit-card:hover { border-color: #71928F; }
+.hb-hospital-image { position: relative; height: clamp(8rem, 28vw, 13rem); overflow: hidden; border-bottom: 1px solid rgb(var(--border)); background: #EAF6F4; }
+.hb-demo { display: inline-flex; flex-shrink: 0; align-items: center; border: 1px solid #B3C9C7; border-radius: 0.5rem; background: #F6FBFA; color: #13413D; padding: 0.2rem 0.5rem; font-size: 0.65em; font-weight: 800; }
+.hb-banner { position: relative; height: clamp(7rem, 25vw, 12rem); margin-top: -0.25rem; overflow: hidden; border-radius: 1rem; background: #EAF6F4; }
+.hb-banner-label { position: absolute; inset-inline-start: 0.75rem; bottom: 0.75rem; border-radius: 0.5rem; background: #ffffffed; color: #13413D; padding: 0.3rem 0.6rem; font-size: 0.65em; }
+.hb-department-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.hb-department { min-width: 0; min-height: 160px; border: 2px solid transparent; border-radius: 1rem; padding: 1rem 0.25rem; text-align: center; }
+.hb-department:only-child { grid-column: span 2; max-width: 13rem; }
+.text-size-extra .hb-department-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hb-doctor-card { display: block; width: 100%; min-width: 0; border: 2px solid rgb(var(--border)); border-radius: 1rem; padding: 1rem; text-align: start; background: rgb(var(--card)); }
+.hb-avatar { @apply bg-blue-50 text-primary; display: grid; place-items: center; width: 64px; height: 72px; flex-shrink: 0; border-radius: 1rem; }
+.hb-date-card, .hb-visit-card { display: flex; align-items: center; gap: 1rem; min-height: 100px; width: 100%; min-width: 0; border: 2px solid rgb(var(--border)); border-radius: 1rem; padding: 0.9rem; text-align: start; background: rgb(var(--card)); }
+.hb-date-card:disabled { cursor: not-allowed; background: rgb(var(--background)); color: rgb(var(--muted)); }
+.hb-date-tile { @apply bg-blue-50 text-primary; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; width: 64px; min-height: 76px; border-radius: 0.875rem; padding: 0.5rem; }
+.hb-visit-card { padding: 1.25rem; }
+.hb-selected { @apply border-primary ring-1 ring-primary; }
+.hb-department.hb-selected { background: rgb(var(--background)); }
+.hb-notice { border: 1px solid rgb(var(--border)); border-radius: 1rem; padding: 1rem; background: rgb(var(--background)); line-height: 1.6; }
+.hb-review { border: 1px solid rgb(var(--border)); border-radius: 1rem; background: rgb(var(--card)); padding: 0.25rem 1rem; }
+.hb-review > div { padding-block: 1rem; }
+.hb-review > div + div { border-top: 1px solid rgb(var(--border)); }
+.hb-review dt { color: rgb(var(--muted)); font-size: 0.75em; margin-bottom: 0.3rem; }
+.hb-review dd { font-size: 0.9em; font-weight: 700; }
+.hb-actions { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 20; margin-top: 1.5rem; border-top: 1px solid rgb(var(--border)); background: rgb(var(--card)); padding-top: 0.8rem; padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); }
+.hb-result { padding: 2rem 1.25rem; text-align: center; }
+@media (min-width: 640px) { .hb-body { padding-inline: 1.5rem; } .hb-hospital-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hb-header { padding-top: 1.25rem; } }
+@media (min-width: 1024px) { .hb-actions { bottom: 0; } }
+@media (max-width: 340px) { .hb-department-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hb-body { padding-inline: 0.75rem; } .hb-date-card { gap: 0.65rem; } .hb-avatar { width: 48px; height: 60px; } }
+.contrast .hb-selected { border-color: black; box-shadow: 0 0 0 2px black; }

@@ -124,6 +124,7 @@ export async function getDoctors() {
     .select("id, full_name")
     .eq("role", "doctor")
     .eq("account_status", "active")
+    .eq("demo_mode_enabled", false)
     .order("full_name");
   return { data: data ?? [], error: readError(error, status, "doctors") };
 }

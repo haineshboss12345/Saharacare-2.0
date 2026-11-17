@@ -85,6 +85,7 @@ export default async function CaregiverPatientPage({
 
       <CaregiverAppointmentsSection
         patient={{ id: patientId, full_name: patientName }}
+        returnPath={`/caregiver/patient/${encodeURIComponent(id)}`}
         appointments={appointments.data}
         doctors={doctors.data}
       />

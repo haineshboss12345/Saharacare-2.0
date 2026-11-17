@@ -7,6 +7,7 @@ export const patientNavigation = [
   { href: "/patient/appointments", label: "appointments" as const, icon: CalendarDays },
   { href: "/patient/assistant", label: "assistant" as const, icon: Bot },
   { href: "/patient/profile", label: "profile" as const, icon: UserRound },
+  { href: "/patient/reports", label: "integratedReports" as const, icon: FileHeart },
 ];
 
 export const patientNavigationSections = [

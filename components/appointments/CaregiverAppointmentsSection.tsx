@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getHospitalBookingDirectoryAction } from "@/app/actions/hospital-booking";
+import { HospitalBookingFlow } from "./HospitalBookingFlow";
+import type { DirectoryMatch } from "@/lib/directory/contracts";
 import { CalendarPlus } from "lucide-react";
 import { AppointmentCard } from "@/components/appointments/AppointmentCard";
 import { AppointmentRequestForm } from "@/components/appointments/AppointmentRequestForm";
@@ -14,13 +17,21 @@ export function CaregiverAppointmentsSection({
   patient,
   appointments,
   doctors,
+  returnPath,
 }: {
   patient: { id: string; full_name: string };
   appointments: Appointment[];
   doctors: Array<{ id: string; full_name: string }>;
+  returnPath?: string;
 }) {
   const { t } = useApp();
   const [showBooking, setShowBooking] = useState(false);
+  const [directory, setDirectory] = useState<{ data: DirectoryMatch[]; error: string | null } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void getHospitalBookingDirectoryAction().then(value => { if (!cancelled) setDirectory(value); }).catch(() => { if (!cancelled) setDirectory({ data: [], error: "Unavailable" }); });
+    return () => { cancelled = true; };
+  }, [patient.id]);
 
   return (
     <section className="space-y-5" aria-labelledby="caregiver-appointments-heading">
@@ -44,7 +55,8 @@ export function CaregiverAppointmentsSection({
         </Button>
       </div>
 
-      <section id="booking-helper" hidden={showBooking} className="scroll-mt-24 min-w-0" aria-label={t("guidanceTitle")}><BookingGuidance key={patient.id} patientId={patient.id} patientName={patient.full_name} disabled={false} /></section>
+      <div hidden={showBooking}>{directory ? <HospitalBookingFlow key={patient.id} initialMatches={directory.data} directoryError={directory.error} mode="caregiver" patient={patient} returnPath={returnPath} active={!showBooking} /> : <p role="status">{t("loading")}</p>}</div>
+      <details id="booking-helper" hidden={showBooking} className="scroll-mt-24 min-w-0"><summary className="min-h-12 cursor-pointer py-2 font-bold">{t("bookingHelpChoose")}</summary><BookingGuidance key={patient.id} patientId={patient.id} patientName={patient.full_name} disabled={false} /></details>
       {showBooking ? (
         <Card className="p-5 md:p-7">
           <AppointmentRequestForm doctors={doctors} mode="caregiver" patient={patient} />

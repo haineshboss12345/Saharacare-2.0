@@ -11,6 +11,8 @@ import {
 } from "@/lib/appointment-utils";
 import { createClient } from "@/lib/supabase/server";
 import { parseBookingReview, parseDirectoryBookingQuote, isSpecialtyId, type BookingReview, type DirectoryBookingQuote, type DirectoryBookingSelection } from "@/lib/directory/booking";
+import { bookingDateWindow } from "@/lib/directory/hospital-booking";
+import { hospitalBookingDemoEnabled, hospitalBookingTestEnabled } from "@/lib/directory/demo-environment";
 import type {
   AvailableAppointmentSlot,
   UserRole,
@@ -34,6 +36,7 @@ export type AvailableSlotsState = {
 type ActionActor = {
   id: string;
   role: UserRole;
+  demo?: boolean;
 };
 
 type AuthenticatedActionContext = {
@@ -52,6 +55,14 @@ type AppointmentBookingInput = {
 };
 
 const idleError = "The appointment could not be updated. Please try again.";
+
+async function productionSelectionAllowed(supabase: AuthenticatedActionContext["supabase"], selection: DirectoryBookingSelection) {
+  if (hospitalBookingTestEnabled() || hospitalBookingDemoEnabled()) return true;
+  const { data, error } = await supabase.rpc("get_directory_matches", {
+    requested_specialty_ids: [selection.specialtyId], requested_provider_type: "doctor", requested_provider_id: selection.providerId,
+  });
+  return !error && Array.isArray(data) && data.some(row => row.affiliation_id === selection.affiliationId && row.specialty_id === selection.specialtyId && row.is_demo !== true);
+}
 
 function result(
   status: AppointmentActionState["status"],
@@ -73,7 +84,7 @@ async function getActionActor(allowedRoles: UserRole[]) {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("id, role, account_status")
+    .select("id, role, account_status, demo_mode_enabled")
     .eq("id", user.id)
     .maybeSingle();
   if (
@@ -87,7 +98,7 @@ async function getActionActor(allowedRoles: UserRole[]) {
 
   return {
     supabase,
-    actor: { id: profile.id, role: profile.role as UserRole } satisfies ActionActor,
+    actor: { id: profile.id, role: profile.role as UserRole, demo: profile.demo_mode_enabled === true } satisfies ActionActor,
     error: null,
   };
 }
@@ -241,6 +252,7 @@ export async function bookAppointmentAction(
   if (rawReview !== null) {
     try { review = parseBookingReview(JSON.parse(String(rawReview))) ?? undefined; } catch { /* Invalid input fails closed. */ }
     if (!review) return { ...result("error", "Review and confirm the current booking details."), errorCode: "invalid" };
+    if (review.affiliationId && review.providerId && review.specialtyId && !await productionSelectionAllowed(context.supabase, { providerId: review.providerId, affiliationId: review.affiliationId, specialtyId: review.specialtyId })) return result("error", "This listing is unavailable in this environment.");
   }
 
   if (
@@ -295,23 +307,50 @@ export async function getDirectoryBookingSlotsAction(
 ): Promise<AvailableSlotsState & { quote: DirectoryBookingQuote | null }> {
   const context = await getActionActor(["patient", "caregiver"]);
   if (!context.actor) return { slots: [], quote: null, error: context.error ?? idleError };
+  if (context.actor.demo && !hospitalBookingDemoEnabled() && !hospitalBookingTestEnabled()) return { slots: [], quote: null, error: "Sample booking is unavailable." };
   if (!selection || typeof selection !== "object" || !isAppointmentUuid(selection.providerId) || !isAppointmentUuid(selection.affiliationId) || !isSpecialtyId(selection.specialtyId) || !isAppointmentDate(date)) {
     return { slots: [], quote: null, error: "Choose a current listing and date." };
   }
+  if (!await productionSelectionAllowed(context.supabase, selection)) return { slots: [], quote: null, error: "This listing is unavailable in this environment." };
   const subject = await resolveBookingPatientId({ supabase: context.supabase, actor: context.actor }, requestedPatientId);
   if (!subject.patientId) return { slots: [], quote: null, error: subject.error ?? idleError };
-  const { data, error } = await context.supabase.rpc("get_directory_booking_slots", {
+  return readDirectoryBookingSlots(context.supabase, selection, date, subject.patientId);
+}
+
+async function readDirectoryBookingSlots(supabase: Awaited<ReturnType<typeof createClient>>, selection: DirectoryBookingSelection, date: string, patientId: string): Promise<AvailableSlotsState & { quote: DirectoryBookingQuote | null }> {
+  const { data, error } = await supabase.rpc("get_directory_booking_slots", {
     provider_id: selection.providerId, affiliation_id: selection.affiliationId, specialty_id: selection.specialtyId,
-    appointment_date: date, requested_patient_id: subject.patientId,
+    appointment_date: date, requested_patient_id: patientId,
   });
   const quote = error ? null : parseDirectoryBookingQuote(data?.quote);
+  if (error) logMutationError("directory_booking_slots_failed", error);
   if (!quote || quote.providerId !== selection.providerId || quote.affiliationId !== selection.affiliationId || quote.specialtyId !== selection.specialtyId || !Array.isArray(data?.slots)) {
+    if (!error) console.error("directory_booking_slots_failed", { event: "invalid_quote_contract" });
     return { slots: [], quote: null, error: "The listing or availability could not be verified. Refresh the listing." };
   }
   const slots = data.slots.flatMap((slot: Record<string, unknown>) => typeof slot.starts_at === "string" && typeof slot.ends_at === "string"
     && Number.isFinite(Date.parse(slot.starts_at)) && Date.parse(slot.ends_at) - Date.parse(slot.starts_at) === 30 * 60_000
     ? [{ starts_at: slot.starts_at, ends_at: slot.ends_at }] : []);
   return { slots, quote, error: null };
+}
+
+/** Bounded week of real calendar data; no predicted availability or token counts. */
+export async function getDirectoryBookingDatesAction(selection: DirectoryBookingSelection, start: string, requestedPatientId = "") {
+  const context = await getActionActor(["patient", "caregiver"]);
+  const empty = { days: [] as Array<{ date: string; slots: AvailableAppointmentSlot[]; error: string | null }>, error: "Availability could not be loaded." as string | null };
+  if (!context.actor || (context.actor.demo && !hospitalBookingDemoEnabled() && !hospitalBookingTestEnabled())) { console.error("hospital_dates_unavailable", { reason: "authentication_or_environment" }); return empty; }
+  if (!selection || !isAppointmentUuid(selection.providerId) || !isAppointmentUuid(selection.affiliationId) || !isSpecialtyId(selection.specialtyId)) { console.error("hospital_dates_unavailable", { reason: "invalid_selection" }); return empty; }
+  if (!await productionSelectionAllowed(context.supabase, selection)) { console.error("hospital_dates_unavailable", { reason: "listing_environment" }); return empty; }
+  const dates = bookingDateWindow(start);
+  const today = bookingDateWindow()[0];
+  if (!dates.length || start < today || Date.parse(`${start}T00:00:00+05:45`) > Date.parse(`${today}T00:00:00+05:45`) + 180 * 86400000) { console.error("hospital_dates_unavailable", { reason: "date_window" }); return empty; }
+  const subject = await resolveBookingPatientId({ supabase: context.supabase, actor: context.actor }, requestedPatientId);
+  if (!subject.patientId) return empty;
+  const days = await Promise.all(dates.filter(date => Date.parse(`${date}T00:00:00+05:45`) <= Date.parse(`${today}T00:00:00+05:45`) + 180 * 86400000).map(async date => {
+    const response = await readDirectoryBookingSlots(context.supabase, selection, date, subject.patientId!);
+    return { date, slots: response.slots, error: response.error };
+  }));
+  return { days, error: days.every(day => day.error) ? empty.error : null };
 }
 
 export async function requestAppointmentAction(

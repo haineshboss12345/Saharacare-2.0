@@ -46,6 +46,8 @@ export type DirectoryMatch = {
   is_sponsored: boolean;
   sponsorship_label_en: string | null;
   sponsorship_label_ne: string | null;
+  /** Only the explicitly enabled, protected demo RPC can supply this flag. */
+  is_demo?: boolean;
 };
 
 const requiredText = ["provider_id", "display_name", "specialty_id", "specialty_name_en", "specialty_name_ne"] as const;
@@ -66,6 +68,7 @@ export function parseDirectoryMatches(value: unknown): DirectoryMatch[] | null {
       || nullableText.some(key => item[key] !== null && typeof item[key] !== "string")
       || !["doctor", "hospital", "clinic"].includes(String(item.provider_type))
       || typeof item.is_sponsored !== "boolean"
+      || (item.is_demo !== undefined && typeof item.is_demo !== "boolean")
       || (item.fee_amount !== null && (typeof item.fee_amount !== "number" || !Number.isFinite(item.fee_amount) || item.fee_amount < 0))
       || (item.currency !== null && !/^[A-Z]{3}$/.test(String(item.currency)))
       || (item.fee_amount !== null && item.currency === null)
@@ -76,6 +79,7 @@ export function parseDirectoryMatches(value: unknown): DirectoryMatch[] | null {
       provider_type: item.provider_type, fee_amount: item.fee_amount, is_sponsored: item.is_sponsored,
     };
     for (const key of [...requiredText, ...nullableText]) projected[key] = item[key];
+    if (item.is_demo !== undefined) projected.is_demo = item.is_demo;
     matches.push(projected as DirectoryMatch);
   }
   return matches;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { CalendarCheck2, CheckCircle2, UserRound } from "lucide-react";
 import {
@@ -15,11 +15,17 @@ import { Button } from "@/components/ui/Button";
 import { APPOINTMENT_TIME_ZONE, APPOINTMENT_SLOT_MINUTES, formatAppointmentDate, formatAppointmentTime, getAppointmentPurposeKey } from "@/lib/appointment-utils";
 import type { DirectoryMatch } from "@/lib/directory/contracts";
 import type { BookingReview, DirectoryBookingQuote } from "@/lib/directory/booking";
+import { HospitalBookingFlow } from "@/components/appointments/HospitalBookingFlow";
 
 const fieldClass = "min-h-14 w-full rounded-2xl border-2 border-border bg-card px-4 text-lg font-semibold transition-colors focus:border-primary";
 const initialState: AppointmentActionState = { status: "idle", message: "" };
 
-export function AppointmentRequestForm({
+export function AppointmentRequestForm(props: ComponentProps<typeof DirectAppointmentRequestForm>) {
+  if (props.directoryMatch) return <HospitalBookingFlow initialMatch={props.directoryMatch} mode={props.mode} patient={props.patient} active={props.active} onBackToDoctor={props.onBackToDoctor} />;
+  return <DirectAppointmentRequestForm {...props} />;
+}
+
+function DirectAppointmentRequestForm({
   doctors,
   mode = "patient",
   patient,

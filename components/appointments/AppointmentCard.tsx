@@ -61,6 +61,7 @@ export function AppointmentCard({
             <FileHeart aria-hidden="true" />{t(viewer === "doctor" ? "openAppointment" : "viewShareFiles")}
           </Link>
         </Button>
+        {viewer === "patient" && appointment.status !== "cancelled" ? <Button asChild variant="secondary" className="mt-2"><Link href={`/patient/appointments?followup=${appointment.id}`}>{t("integratedFollowup")}</Link></Button> : null}
       </div>
     ) : null}
     {canManage ? <AppointmentManagement appointmentId={appointment.id} doctorId={appointment.doctor_id} /> : null}

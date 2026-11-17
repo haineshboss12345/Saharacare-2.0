@@ -34,6 +34,7 @@ function harness() {
       return query;
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
+      if (name === "get_directory_matches") return { data: [{ affiliation_id: id, specialty_id: "general-medicine", is_demo: false }], error: null };
       calls.push({ name, args });
       return { data: name === "get_directory_booking_slots" ? { quote: config.quote, slots: [slot] } : config.result, error: config.error };
     },

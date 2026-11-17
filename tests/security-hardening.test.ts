@@ -65,13 +65,13 @@ test("chat and subscription routes bound the stream before parsing JSON", () => 
   }
 });
 
-test("sensitive API responses are not cached and pages deny external framing", async () => {
+test("API responses stay private; headers block external framing/referrers but allow native same-origin actions", async () => {
   const entries = await nextConfig.headers!();
   const all = entries.find((entry) => entry.source === "/:path*")!.headers;
   assert.ok(all.some((header) => header.key === "Content-Security-Policy" && header.value.includes("frame-ancestors 'self'")));
   assert.ok(all.some((header) => header.key === "X-Frame-Options" && header.value === "SAMEORIGIN"));
   assert.ok(all.some((header) => header.key === "X-Content-Type-Options" && header.value === "nosniff"));
-  assert.ok(all.some((header) => header.key === "Referrer-Policy" && header.value === "no-referrer"));
+  assert.ok(all.some((header) => header.key === "Referrer-Policy" && header.value === "same-origin"));
   assert.ok(entries.find((entry) => entry.source === "/api/:path*")!.headers.some((header) => header.value.includes("no-store")));
 });
 
