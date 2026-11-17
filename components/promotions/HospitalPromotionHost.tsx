@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Building2 } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -21,16 +22,32 @@ export function HospitalPromotionHost({ promotions }: { promotions: HospitalProm
   const systemReducedMotion = useReducedMotion();
   const [selected, setSelected] = useState<HospitalPromotion | null>(null);
   const [open, setOpen] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [gallery, setGallery] = useState(0);
   const appeared = useRef<() => void>(() => {});
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => presentLaunchPromotion(document, async () => promotions, (promotion, onAppeared) => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    appeared.current = onAppeared; setSelected(promotion); setOpen(true);
+    appeared.current = onAppeared; setSelected(promotion); setVisible(true);
   }), [promotions]);
-  if (!selected) return null;
+  useEffect(() => { if (visible) appeared.current(); }, [visible]);
+  if (!selected || !visible) return null;
   const images = [{ imageUrl: selected.imageUrl, alt: selected.imageAlt }, ...(selected.galleryImages ?? [])];
-  return <Modal open={open} onOpenChange={setOpen} title={selected.hospitalName} description={t("hospitalPromotionLabel")}
+  return <>
+    <aside aria-label={t("hospitalPromotionLabel")} data-promotion-banner className="fixed bottom-[max(6.5rem,env(safe-area-inset-bottom))] end-3 z-40 w-[calc(100%-1.5rem)] max-w-sm rounded-xl border bg-card p-3 shadow-soft sm:bottom-6 sm:end-6">
+      <div className="flex min-w-0 items-start gap-3">
+        <Building2 aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+          <p className="text-sm text-muted">{t("hospitalPromotionLabel")}</p>
+          <p className="font-bold">{selected.hospitalName}</p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button variant="secondary" className="px-2 text-sm" onClick={event => { returnFocus.current = event.currentTarget; setOpen(true); }}>{t("hospitalPromotionView")}</Button>
+        <Button className="px-2 text-sm" onClick={() => setVisible(false)}>{t("hospitalPromotionDismiss")}</Button>
+      </div>
+    </aside>
+    <Modal open={open} onOpenChange={setOpen} title={selected.hospitalName} description={t("hospitalPromotionLabel")}
     reduceMotion={reducedMotion || !!systemReducedMotion} onPresented={() => appeared.current()} onRestoreFocus={() => {
       const target = returnFocus.current?.isConnected && returnFocus.current !== document.body ? returnFocus.current : document.getElementById("main-content");
       if (target) { if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1"); target.focus(); }
@@ -49,5 +66,5 @@ export function HospitalPromotionHost({ promotions }: { promotions: HospitalProm
       {selected.location ? <p>{selected.location}</p> : null}
       <Button asChild className="w-full min-h-14"><a href={selected.destinationUrl} target="_blank" rel="noopener noreferrer">{t("hospitalPromotionVisit", { name: selected.hospitalName })}</a></Button>
     </div>
-  </Modal>;
+  </Modal></>;
 }

@@ -1,5 +1,11 @@
 # Hospital promotional pop-ups
 
+## Test-branch behavior update (2026-11-17)
+
+On `codex/saharacare-services-demo`, automatic presentation is now a **compact nonmodal banner**, not an automatic full modal. It never locks page scrolling, hides background content or moves focus. **Continue to app** dismisses it; **View promotion** opens the existing modal only on request. Modal dismissal restores focus to the explicit trigger. Rotation advances when the banner actually renders. The historical production rollout below is unchanged; no deployment was made for this update. The local service demo/backup contracts and verification are recorded in `docs/saharacare-booking-handoff.md`.
+
+The older automatic-modal launch descriptions below describe the original implementation, not the updated test-branch automatic presentation. Readiness, rotation, trusted content, demo gating and destination validation still apply. Sample destinations remain intentionally non-resolving unless `HOSPITAL_PROMOTIONS_DEMO_URL` is explicitly configured to an approved HTTPS demo information URL.
+
 ## User-approved production demonstration (2026-11-17)
 
 The user explicitly requested a fictional demo on production after the initial implementation. It is live on Vercel project **saharacare3**, team `team_ivDrjfjscZBYiCacLqqGKxPJ`, project `prj_zJAmJKHQKJAsrrsnMocqjOwmnj6X`:

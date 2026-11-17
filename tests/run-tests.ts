@@ -2,6 +2,7 @@ import "./adherence.test";
 import "./admin-security.test";
 import "./appointments.test";
 import "./promotions.test";
+import "./service-demo.test";
 import "./appointment-reads.test";
 import "./booking-guidance.test";
 import "./chat-contracts.test";

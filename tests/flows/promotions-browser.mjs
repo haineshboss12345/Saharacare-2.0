@@ -20,7 +20,11 @@ try{
   for(const [width,height,lang,reduced] of [[390,844,'en',false],[320,800,'ne',true],[844,390,'en',false],[1366,768,'en',false]]){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<900},sessionId);
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]},sessionId);
-    await navigate('?lang='+lang);await until(dialog);await wait(300);
+    await navigate('?lang='+lang);await until(`document.querySelector('[data-promotion-banner]')`);
+    assert.equal(await evaluate(`!!${dialog}`),false);
+    assert.equal(await evaluate(`document.body.style.pointerEvents!=='none' && document.body.getAttribute('data-scroll-locked')===null`),true);
+    await evaluate(`document.querySelector('main a').click()`);
+    await evaluate(`document.querySelector('[data-promotion-banner] button').click()`);await until(dialog);await wait(300);
     assert.equal(await evaluate(`document.querySelectorAll('[role=dialog]').length`),1);
     assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true);
     const rect=await evaluate(`(()=>{const r=${dialog}.querySelector('button[aria-label]').getBoundingClientRect();return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,right:r.right}})()`);
@@ -33,13 +37,16 @@ try{
     const last=await evaluate(`localStorage.getItem('saharacare-hospital-promotion-v1')`);
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27},sessionId);await until(`!${dialog}`);
     assert.equal(await evaluate(`document.body.style.pointerEvents!=='none' && document.body.getAttribute('data-scroll-locked')===null`),true);
-    await until(`document.activeElement.id==='main-content'`);
+    await until(`document.querySelector('[data-promotion-banner]').contains(document.activeElement)`);
+    await evaluate(`document.querySelector('[data-promotion-banner] button:last-child').click()`);
+    assert.equal(await evaluate(`!!document.querySelector('[data-promotion-banner]')`),false);
     await evaluate(`[...document.querySelectorAll('button')].find(b=>b.textContent==='Remount').click()`);await wait(250);assert.equal(await evaluate(`!!${dialog}`),false);
     await evaluate(`location.hash='other';document.dispatchEvent(new Event('visibilitychange'))`);await wait(80);assert.equal(await evaluate(`!!${dialog}`),false);
-    await navigate('?lang='+lang);await until(dialog);assert.notEqual(await evaluate(`localStorage.getItem('saharacare-hospital-promotion-v1')`),last);await close();
+    await navigate('?lang='+lang);await until(`document.querySelector('[data-promotion-banner]')`);assert.notEqual(await evaluate(`localStorage.getItem('saharacare-hospital-promotion-v1')`),last);
+    await evaluate(`document.querySelector('[data-promotion-banner] button').click()`);await until(dialog);await close();
     console.log(`PASS ${width}x${height} ${lang}: focus containment/Escape, safe links, close, scroll/focus restore, strict remount/navigation suppression, reload rotation`);
   }
-  await navigate('?broken');await until(dialog);await until(`${dialog}.textContent.includes('SaharaCare')`);await close();console.log('PASS broken image fallback and immediate dismissal');
+  await navigate('?broken');await until(`document.querySelector('[data-promotion-banner]')`);await evaluate(`document.querySelector('[data-promotion-banner] button').click()`);await until(dialog);await until(`${dialog}.textContent.includes('SaharaCare')`);await close();console.log('PASS broken image fallback and immediate dismissal');
   await navigate('?empty');await wait(300);assert.equal(await evaluate(`!!${dialog}`),false);console.log('PASS empty catalog does not interrupt');
   await navigate('?slow');await until(`typeof window.resolvePromotions==='function'`);await evaluate(`document.dispatchEvent(new Event('pointerdown',{bubbles:true}));window.resolvePromotions()`);await wait(150);assert.equal(await evaluate('window.launchShown'),false);console.log('PASS late data after interaction deferred');
   await navigate('?slow');await until(`typeof window.resolvePromotions==='function'`);await evaluate(`history.pushState({},'','/other');window.resolvePromotions()`);await wait(150);assert.equal(await evaluate('window.launchShown'),false);console.log('PASS navigation while loading defers promotion');
@@ -47,7 +54,7 @@ try{
   await navigate('?slow');await until(`typeof window.resolvePromotions==='function'`);await evaluate(`const block=document.createElement('div');block.id='blocking';block.setAttribute('role','dialog');document.body.append(block);window.resolvePromotions()`);await wait(100);assert.equal(await evaluate('window.launchShown'),false);await evaluate(`document.getElementById('blocking').remove()`);await until('window.launchShown');console.log('PASS waits for existing blocking dialog');
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`Object.defineProperty(Storage.prototype,'getItem',{value(){throw Error('denied')}});Object.defineProperty(Storage.prototype,'setItem',{value(){throw Error('denied')}});`},sessionId);
   await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true},sessionId);
-  await navigate('?lang=en');await until(dialog);await evaluate(`document.documentElement.style.fontSize='24px'`);await wait(100);
+  await navigate('?lang=en');await until(`document.querySelector('[data-promotion-banner]')`);await evaluate(`document.querySelector('[data-promotion-banner] button').click()`);await until(dialog);await evaluate(`document.documentElement.style.fontSize='24px'`);await wait(100);
   const large=await evaluate(`(()=>{const r=${dialog}.querySelector('button[aria-label]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth})()`);assert.equal(large,true);await close();console.log('PASS denied storage and enlarged text remain usable');
   console.log('Local real components/Radix/animation/session policy; synthetic public configuration and simulated navigation, no hosted services.');
 }finally{await send('Browser.close');}
