@@ -20,5 +20,8 @@ import "./medical-kyc.test";
 import "./patient-home.test";
 import "./push-notifications.test";
 import "./ui-localization.test";
+import "./nepali-localization.test";
+import "./mobile-api.test";
+import "./final-web-adjustments.test";
 import "./security-hardening.test";
 import "./database-security.test";

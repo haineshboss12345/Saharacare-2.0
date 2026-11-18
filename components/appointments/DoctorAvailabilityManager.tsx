@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedTimeInput, LocalizedDateInput } from "@/components/ui/LocalizedInputs";
 
 import { useActionState } from "react";
 import { CalendarClock, CalendarX2, Clock3, Plus, Save, Trash2 } from "lucide-react";
@@ -49,11 +50,11 @@ function WeeklyBlockForm({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={`${prefix}-start`} className="mb-1 block text-sm font-bold">{t("startTime")}</label>
-          <input id={`${prefix}-start`} name="startTime" type="time" required defaultValue={block?.start_time.slice(0, 5) ?? "09:00"} className={`${fieldClass} w-full`} />
+          <LocalizedTimeInput id={`${prefix}-start`} name="startTime" type="time" required defaultValue={block?.start_time.slice(0, 5) ?? "09:00"} className={`${fieldClass} w-full`} />
         </div>
         <div>
           <label htmlFor={`${prefix}-end`} className="mb-1 block text-sm font-bold">{t("endTime")}</label>
-          <input id={`${prefix}-end`} name="endTime" type="time" required defaultValue={block?.end_time.slice(0, 5) ?? "12:00"} className={`${fieldClass} w-full`} />
+          <LocalizedTimeInput id={`${prefix}-end`} name="endTime" type="time" required defaultValue={block?.end_time.slice(0, 5) ?? "12:00"} className={`${fieldClass} w-full`} />
         </div>
       </div>
       {state.status !== "idle" ? (
@@ -87,7 +88,7 @@ function OverrideForm({ override }: { override?: DoctorAvailabilityOverride }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor={`${prefix}-date`} className="mb-1 block text-sm font-bold">{t("date")}</label>
-          <input id={`${prefix}-date`} name="date" type="date" min={getKathmanduDateInputValue()} required defaultValue={override?.override_date ?? ""} className={`${fieldClass} w-full`} />
+          <LocalizedDateInput id={`${prefix}-date`} name="date" type="date" min={getKathmanduDateInputValue()} required defaultValue={override?.override_date ?? ""} className={`${fieldClass} w-full`} />
         </div>
         <div>
           <label htmlFor={`${prefix}-type`} className="mb-1 block text-sm font-bold">{t("overrideType")}</label>
@@ -98,11 +99,11 @@ function OverrideForm({ override }: { override?: DoctorAvailabilityOverride }) {
         </div>
         <div>
           <label htmlFor={`${prefix}-start`} className="mb-1 block text-sm font-bold">{t("startTimeOptional")}</label>
-          <input id={`${prefix}-start`} name="startTime" type="time" defaultValue={override?.start_time?.slice(0, 5) ?? ""} className={`${fieldClass} w-full`} />
+          <LocalizedTimeInput id={`${prefix}-start`} name="startTime" type="time" defaultValue={override?.start_time?.slice(0, 5) ?? ""} className={`${fieldClass} w-full`} />
         </div>
         <div>
           <label htmlFor={`${prefix}-end`} className="mb-1 block text-sm font-bold">{t("endTimeOptional")}</label>
-          <input id={`${prefix}-end`} name="endTime" type="time" defaultValue={override?.end_time?.slice(0, 5) ?? ""} className={`${fieldClass} w-full`} />
+          <LocalizedTimeInput id={`${prefix}-end`} name="endTime" type="time" defaultValue={override?.end_time?.slice(0, 5) ?? ""} className={`${fieldClass} w-full`} />
         </div>
       </div>
       <p className="mt-2 text-sm text-muted">{t("overrideTimeHelp")}</p>

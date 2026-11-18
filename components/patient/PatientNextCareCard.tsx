@@ -5,7 +5,8 @@ import { CalendarDays, CheckCheck, ChevronRight, Clock3, Pill } from "lucide-rea
 import { MarkDoseTakenButton } from "@/components/doses/MarkDoseTakenButton";
 import { useApp } from "@/components/providers/AppProvider";
 import { Card } from "@/components/ui/Card";
-import { formatDoseTimestamp, SAHARACARE_TIME_ZONE } from "@/lib/dose-config";
+import { formatDoseTimestamp } from "@/lib/dose-config";
+import { formatDateTime } from "@/lib/i18n/format";
 import type { Appointment, TodayDose } from "@/types";
 
 export function PatientNextCareCard({ dose, appointment, hasMedications, hasDoses, appointmentsUnavailable }: {
@@ -16,9 +17,7 @@ export function PatientNextCareCard({ dose, appointment, hasMedications, hasDose
   appointmentsUnavailable: boolean;
 }) {
   const { language, t } = useApp();
-  const appointmentTime = appointment ? new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-US", {
-    timeZone: SAHARACARE_TIME_ZONE, month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-  }).format(new Date(appointment.starts_at)) : "";
+  const appointmentTime = appointment ? formatDateTime(appointment.starts_at, language) : "";
   const urgentDose = dose?.status === "late" || dose?.status === "missed";
 
   return <div className="relative space-y-2.5" data-testid="next-care-cards">

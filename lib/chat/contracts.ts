@@ -11,6 +11,7 @@ export type ChatMessage = {
 export type ChatRequest = {
   messages: ChatMessage[];
   patientId: string | null;
+  language?: "en" | "ne";
 };
 
 type ParseResult =
@@ -25,6 +26,7 @@ export function parseChatRequest(value: unknown): ParseResult {
   if (!isRecord(value) || !Array.isArray(value.messages)) {
     return { ok: false, error: "Send at least one chat message." };
   }
+  if (value.language !== undefined && value.language !== "en" && value.language !== "ne") return { ok: false, error: "Invalid language." };
 
   if (value.messages.length < 1 || value.messages.length > MAX_CHAT_MESSAGES) {
     return {
@@ -74,6 +76,7 @@ export function parseChatRequest(value: unknown): ParseResult {
     ok: true,
     value: {
       messages,
+      ...(value.language ? { language: value.language as "en" | "ne" } : {}),
       patientId: typeof patientId === "string" ? patientId.trim() || null : null,
     },
   };

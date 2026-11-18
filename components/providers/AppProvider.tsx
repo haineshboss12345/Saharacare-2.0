@@ -56,6 +56,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     root.classList.add(`text-size-${textSize}`);
   }, [language, textSize, darkMode, highContrast, reducedMotion]);
 
+  useEffect(() => {
+    // Localize application form feedback; browser/OS permission dialogs are external.
+    const invalid = (event: Event) => {
+      const input = event.target;
+      if (language !== "ne" || !(input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement) || input.validity.customError) return;
+      input.setCustomValidity(translate(language, input.validity.valueMissing ? "validationRequired" : "validationInput"));
+      input.dataset.localizedValidation = "true";
+    };
+    const clear = (event: Event) => { const input = event.target; if (input instanceof HTMLElement && input.dataset.localizedValidation && "setCustomValidity" in input) { (input as HTMLInputElement).setCustomValidity(""); delete input.dataset.localizedValidation; } };
+    document.addEventListener("invalid", invalid, true); document.addEventListener("input", clear, true);
+    return () => { document.removeEventListener("invalid", invalid, true); document.removeEventListener("input", clear, true); document.querySelectorAll<HTMLInputElement>("[data-localized-validation]").forEach(input => { input.setCustomValidity(""); delete input.dataset.localizedValidation; }); };
+  }, [language]);
+
   const setLanguage = useCallback((value: Language) => {
     setLanguageState(value);
     try { localStorage.setItem("saharacare-language", value); } catch { /* optional persistence */ }

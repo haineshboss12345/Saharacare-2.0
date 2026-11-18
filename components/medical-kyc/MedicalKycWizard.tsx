@@ -1,4 +1,6 @@
 "use client";
+import { LocalizedDateInput } from "@/components/ui/LocalizedInputs";
+import { formatDate } from "@/lib/i18n/format";
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -80,7 +82,7 @@ function EntryEditor<T extends RepeatableEntry>({ entry, fields, onChange, onRem
   onRemove: () => void;
 }) {
   const { t } = useApp();
-  return <div className="rounded-2xl border border-blue-100 bg-blue-50/45 p-4 dark:bg-blue-950/20"><div className="grid gap-4 sm:grid-cols-2">{fields.map((field) => <label key={String(field.key)} className="block"><span className="mb-2 block font-bold">{t(field.labelKey)}</span><input type={field.type ?? "text"} value={entry[field.key]} onChange={(event) => onChange({ ...entry, [field.key]: event.target.value })} className={fieldClass} placeholder={field.placeholderKey ? t(field.placeholderKey) : undefined} /></label>)}</div><Button type="button" variant="ghost" className="mt-3 text-red-700" onClick={onRemove}><Trash2 />{t("remove")}</Button></div>;
+  return <div className="rounded-2xl border border-blue-100 bg-blue-50/45 p-4 dark:bg-blue-950/20"><div className="grid gap-4 sm:grid-cols-2">{fields.map((field) => { const Input = field.type === "date" ? LocalizedDateInput : "input"; return <label key={String(field.key)} className="block"><span className="mb-2 block font-bold">{t(field.labelKey)}</span><Input type={field.type ?? "text"} value={entry[field.key]} onChange={(event) => onChange({ ...entry, [field.key]: event.target.value })} className={fieldClass} placeholder={field.placeholderKey ? t(field.placeholderKey) : undefined} /></label>; })}</div><Button type="button" variant="ghost" className="mt-3 text-red-700" onClick={onRemove}><Trash2 />{t("remove")}</Button></div>;
 }
 
 function ReviewSection({ number, titleKey, lines, onEdit }: { number: number; titleKey: TranslationKey; lines: string[]; onEdit: () => void }) {
@@ -107,7 +109,7 @@ export function MedicalKycWizard({ fullName, medications }: { fullName: string; 
 
   const progress = ((step + 1) / steps.length) * 100;
   const review = useMemo(() => ({
-    basics: [draft.patientBasics.fullName || t("kycNameNotProvided"), draft.patientBasics.dateOfBirth || t("kycDobNotProvided"), draft.patientBasics.bloodGroup || t("kycBloodNotProvided")],
+    basics: [draft.patientBasics.fullName || t("kycNameNotProvided"), draft.patientBasics.dateOfBirth ? formatDate(draft.patientBasics.dateOfBirth, language) : t("kycDobNotProvided"), draft.patientBasics.bloodGroup || t("kycBloodNotProvided")],
     allergies: [draft.allergies.answer === "yes" ? t("kycAllergyCount", { count: draft.allergies.entries.length }) : t(draft.allergies.answer === "no" ? "no" : "notSure")],
     conditions: [draft.currentConditions.answer === "yes" ? t("kycConditionCount", { count: draft.currentConditions.entries.length }) : t(draft.currentConditions.answer === "no" ? "no" : "notSure")],
     medications: [draft.currentMedications.answer === "yes" ? t("kycMedicationCount", { count: draft.currentMedications.entries.length }) : t(draft.currentMedications.answer === "no" ? "no" : "notSure")],
@@ -116,16 +118,14 @@ export function MedicalKycWizard({ fullName, medications }: { fullName: string; 
     facilities: [draft.facilityHistory.answer === "yes" ? t("kycVisitCount", { count: draft.facilityHistory.entries.length }) : t(draft.facilityHistory.answer === "no" ? "no" : "notSure")],
     family: [draft.familyHistory.answer === "provided" ? t("kycSelectedConditionCount", { count: draft.familyHistory.conditions.length }) : t(draft.familyHistory.answer === "unknown" ? "unknown" : "preferNotToAnswer")],
     other: [draft.otherInformation.trim() || t("notProvided")],
-  }), [draft, t]);
+  }), [draft, t, language]);
 
   async function handleGenerate() {
     setError(null);
     try {
       await generateSummary();
-    } catch (generationError) {
-      setError(language === "en" && generationError instanceof Error && generationError.message
-        ? generationError.message
-        : t("kycPdfError"));
+    } catch {
+      setError(t("kycPdfError"));
     }
   }
 
@@ -133,7 +133,7 @@ export function MedicalKycWizard({ fullName, medications }: { fullName: string; 
     if (step === 0) return <div className="grid gap-5 sm:grid-cols-2">
       {([
         ["fullName", "fullName", "text"], ["dateOfBirth", "kycDateOfBirth", "date"], ["bloodGroup", "kycBloodGroup", "text"], ["emergencyContactName", "kycEmergencyContactName", "text"], ["emergencyContactRelationship", "kycRelationship", "text"], ["emergencyContactPhone", "kycEmergencyContactPhone", "tel"],
-      ] as const).map(([key, labelKey, type]) => <label key={key} className="block"><span className="mb-2 block font-bold">{t(labelKey)}</span><input type={type} value={draft.patientBasics[key]} onChange={(event) => updateSection("patientBasics", (current) => ({ ...current, [key]: event.target.value }))} className={fieldClass} /></label>)}
+      ] as const).map(([key, labelKey, type]) => { const Input = type === "date" ? LocalizedDateInput : "input"; return <label key={key} className="block"><span className="mb-2 block font-bold">{t(labelKey)}</span><Input type={type} value={draft.patientBasics[key]} onChange={(event) => updateSection("patientBasics", (current) => ({ ...current, [key]: event.target.value }))} className={fieldClass} /></label>; })}
     </div>;
 
     if (step === 1) return <div className="space-y-5"><p className="text-lg font-bold">{t("kycAllergyQuestion")}</p><AnswerChoices current={draft.allergies.answer} onChange={(answer) => setAnswer("allergies", answer)} />{draft.allergies.answer === "yes" ? <><div className="space-y-4">{draft.allergies.entries.map((entry) => <EntryEditor key={entry.id} entry={entry as RepeatableEntry & AllergyEntry} fields={[{ key: "type", labelKey: "kycAllergyType", placeholderKey: "kycAllergyTypePlaceholder" }, { key: "name", labelKey: "kycAllergenName" }, { key: "reaction", labelKey: "kycReaction" }, { key: "severity", labelKey: "kycSeverity", placeholderKey: "kycSeverityPlaceholder" }]} onChange={(updated) => updateSection("allergies", (current) => ({ ...current, entries: current.entries.map((item) => item.id === updated.id ? updated : item) }))} onRemove={() => updateSection("allergies", (current) => ({ ...current, entries: current.entries.filter((item) => item.id !== entry.id) }))} />)}</div><Button type="button" variant="secondary" onClick={() => updateSection("allergies", (current) => ({ ...current, entries: [...current.entries, { id: crypto.randomUUID(), type: "", name: "", reaction: "", severity: "" }] }))}><Plus />{t("kycAddAllergy")}</Button></> : null}</div>;

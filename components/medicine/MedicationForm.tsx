@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedTimeInput } from "@/components/ui/LocalizedInputs";
 
 import { useActionState, useEffect, useState } from "react";
 import { Clock3, Plus, Save, Trash2 } from "lucide-react";
@@ -86,7 +87,7 @@ export function MedicationForm({
             {times.map((time, index) => (
               <div key={`${index}-${time}`} className="flex items-center gap-3">
                 <Clock3 className="shrink-0 text-primary" />
-                <input
+                <LocalizedTimeInput
                   type="time"
                   name="scheduled_times"
                   required

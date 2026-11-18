@@ -7,3 +7,16 @@ npm-debug.log*
 *.tsbuildinfo
 .env.local
 tmp
+# Android generated output, machine configuration and signing material
+*.jks
+*.keystore
+*.p12
+apps/mobile/**/*.pem
+apps/mobile/node_modules/
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/credentials.json
+*.apk
+*.aab

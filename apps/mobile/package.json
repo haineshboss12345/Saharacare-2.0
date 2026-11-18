@@ -1,0 +1,31 @@
+{
+  "name": "saharacare-android",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "check": "expo install --check",
+    "preflight": "node scripts/preflight.mjs",
+    "release:check": "node scripts/preflight.mjs --release",
+    "export:android": "expo export --platform android",
+    "test": "node --no-warnings --experimental-strip-types --test tests/contracts.test.ts tests/storage.test.ts tests/android-config.test.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.112.2",
+    "expo": "58.0.26",
+    "expo-crypto": "58.0.8",
+    "expo-secure-store": "58.0.3",
+    "expo-status-bar": "58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-url-polyfill": "4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,15 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowDown, HeartPulse, ShieldCheck } from "lucide-react";
 import { AdherenceSummaryCard } from "@/components/analytics/AdherenceSummaryCard";
-import { TodayDoseTimeline } from "@/components/doses/TodayDoseTimeline";
-import { MedicationHistory } from "@/components/history/MedicationHistory";
+import { PatientVisits } from "@/components/patient/PatientVisits";
+import { PushReminderSettings } from "@/components/notifications/PushReminderSettings";
 import { CaregiverStatusCard, QuickActionsCard, TodayProgressCard, UpcomingRemindersCard } from "@/components/patient/PatientDashboardSections";
 import { PatientCareDirectory } from "@/components/patient/PatientCareDirectory";
 import { PatientNextCareCard } from "@/components/patient/PatientNextCareCard";
 import { useApp } from "@/components/providers/AppProvider";
-import { Button } from "@/components/ui/Button";
 import { formatDoseDate } from "@/lib/dose-config";
 import { getPatientHomeSummary } from "@/lib/patient-home";
 import type {
@@ -26,7 +24,6 @@ export function PatientDashboard({
   caregiverLinks,
   todayDoses,
   weeklyAdherence,
-  recentHistory,
   appointments = [],
   doctors = [],
   appointmentsUnavailable = false,
@@ -74,24 +71,11 @@ export function PatientDashboard({
           <CaregiverStatusCard links={caregiverLinks} />
         </div>
 
-      {todayDoses.length > 0 ? (
-        <section id="today-schedule" className="scroll-mt-24">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="eyebrow">
-                {t(todayDoses.length === 1 ? "doseCountOne" : "doseCountMany", { count: todayDoses.length })}
-              </p>
-              <h2 className="section-title mt-1">{t("todaysSchedule")}</h2>
-            </div>
-            <Button asChild variant="secondary"><Link href="/patient/medicines">{t("managePlan")}</Link></Button>
-          </div>
-          <TodayDoseTimeline doses={todayDoses} />
-        </section>
-      ) : null}
+      <PatientVisits appointments={appointments} unavailable={appointmentsUnavailable} />
+      <details className="rounded-xl border bg-card p-4"><summary className="min-h-11 cursor-pointer py-2 font-bold">{t("medicineReminders")}</summary><PushReminderSettings /></details>
 
       <AdherenceSummaryCard summary={weeklyAdherence} />
 
-      <MedicationHistory history={recentHistory} />
         <p className="flex items-center justify-center gap-2 py-3 text-center text-xs text-muted"><ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />{t("privateCareNote")}</p>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import type { TranslationKey } from "@/lib/i18n";
 import type { Language } from "@/types";
+import { formatDate, formatTime } from "@/lib/i18n/format";
 
 export const APPOINTMENT_TIME_ZONE = "Asia/Kathmandu";
 export const APPOINTMENT_SLOT_MINUTES = 30;
@@ -53,15 +54,9 @@ export function getKathmanduDateInputValue(value = new Date()) {
 }
 
 export function formatAppointmentDate(iso: string, language: Language) {
-  return new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-US", {
-    timeZone: APPOINTMENT_TIME_ZONE,
-    dateStyle: "long",
-  }).format(new Date(iso));
+  return formatDate(iso, language);
 }
 
 export function formatAppointmentTime(iso: string, language: Language) {
-  return new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-US", {
-    timeZone: APPOINTMENT_TIME_ZONE,
-    timeStyle: "short",
-  }).format(new Date(iso));
+  return formatTime(iso, language);
 }

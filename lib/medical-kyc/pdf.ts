@@ -1,8 +1,11 @@
 import type { MedicalKyc } from "@/lib/medical-kyc/types";
 import { buildMedicalSummarySections } from "@/lib/medical-kyc/summary";
+import { formatDateTime, formatNumber } from "@/lib/i18n/format";
+import type { Language } from "@/types";
 
 type SummaryPdfOptions = {
   generatedAt?: Date;
+  language?: Language;
 };
 
 type DrawableLine = {
@@ -16,6 +19,10 @@ const MARGIN_X = 92;
 const CONTENT_TOP = 255;
 const CONTENT_BOTTOM = 120;
 const BODY_LINE_HEIGHT = 37;
+
+function summaryFont(weight: number, size: number) {
+  return `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+}
 
 function kathmanduDate(date: Date) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -63,20 +70,21 @@ function drawHeader(
   patientName: string,
   generatedDate: string,
   pageNumber: number,
+  language: Language,
 ) {
   context.fillStyle = "#f8fafc";
   context.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT);
   context.fillStyle = "#1d4ed8";
   context.fillRect(0, 0, PAGE_WIDTH, 36);
   context.fillStyle = "#0f172a";
-  context.font = "700 46px 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
-  context.fillText("SaharaCare Medical Summary", MARGIN_X, 108);
-  context.font = "600 25px 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
+  context.font = summaryFont(700, 46);
+  context.fillText(language === "ne" ? "सहाराकेयर स्वास्थ्य विवरण" : "SaharaCare Medical Summary", MARGIN_X, 108);
+  context.font = summaryFont(600, 25);
   context.fillStyle = "#475569";
-  context.fillText(`Patient: ${patientName.trim() || "Not provided"}`, MARGIN_X, 158);
-  context.fillText(`Version 1.0  |  Generated ${generatedDate}`, MARGIN_X, 198);
+  context.fillText(`${language === "ne" ? "बिरामी" : "Patient"}: ${patientName.trim() || (language === "ne" ? "दिइएको छैन" : "Not provided")}`, MARGIN_X, 158);
+  context.fillText(`${language === "ne" ? "तयार मिति" : "Generated"}: ${generatedDate}`, MARGIN_X, 198);
   context.textAlign = "right";
-  context.fillText(`Page ${pageNumber}`, PAGE_WIDTH - MARGIN_X, 198);
+  context.fillText(language === "ne" ? `पृष्ठ ${formatNumber(pageNumber, language)}` : `Page ${pageNumber}`, PAGE_WIDTH - MARGIN_X, 158);
   context.textAlign = "left";
   context.strokeStyle = "#cbd5e1";
   context.lineWidth = 2;
@@ -86,11 +94,11 @@ function drawHeader(
   context.stroke();
 }
 
-function expandDrawableLines(context: CanvasRenderingContext2D, kyc: MedicalKyc) {
+function expandDrawableLines(context: CanvasRenderingContext2D, kyc: MedicalKyc, language: Language) {
   const output: DrawableLine[] = [];
-  for (const section of buildMedicalSummarySections(kyc)) {
+  for (const section of buildMedicalSummarySections(kyc, language)) {
     output.push({ kind: "heading", text: section.title });
-    context.font = "500 25px 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
+    context.font = summaryFont(500, 25);
     for (const line of section.lines) {
       for (const wrapped of wrapText(context, line, PAGE_WIDTH - (MARGIN_X * 2) - 20)) {
         output.push({ kind: "body", text: wrapped });
@@ -110,14 +118,15 @@ export async function generateMedicalSummaryPdf(
   }
 
   await document.fonts.ready;
+  const language = options.language ?? "en";
   const generatedAt = options.generatedAt ?? new Date();
-  const generatedDate = kathmanduDate(generatedAt);
+  const generatedDate = formatDateTime(generatedAt, language);
   const { PDFDocument } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
-  pdf.setTitle("SaharaCare Medical Summary");
-  pdf.setSubject("Patient-owned medical information summary");
+  pdf.setTitle(language === "ne" ? "सहाराकेयर स्वास्थ्य विवरण" : "SaharaCare Medical Summary");
+  pdf.setSubject(language === "ne" ? "बिरामीको आफ्नै स्वास्थ्य विवरण" : "Patient-owned medical information summary");
   pdf.setAuthor("SaharaCare");
-  pdf.setCreator("SaharaCare local PDF generator");
+  pdf.setCreator(language === "ne" ? "सहाराकेयर कागजात निर्माण" : "SaharaCare local PDF generator");
   pdf.setProducer("SaharaCare");
   pdf.setCreationDate(generatedAt);
   pdf.setModificationDate(generatedAt);
@@ -125,7 +134,7 @@ export async function generateMedicalSummaryPdf(
   const measuringCanvas = document.createElement("canvas");
   const measuringContext = measuringCanvas.getContext("2d");
   if (!measuringContext) throw new Error("PDF text layout is not available in this browser.");
-  const drawableLines = expandDrawableLines(measuringContext, kyc);
+  const drawableLines = expandDrawableLines(measuringContext, kyc, language);
 
   const pages: DrawableLine[][] = [];
   let currentPage: DrawableLine[] = [];
@@ -134,7 +143,9 @@ export async function generateMedicalSummaryPdf(
 
   for (const line of drawableLines) {
     const height = line.kind === "heading" ? 54 : line.kind === "spacer" ? 22 : BODY_LINE_HEIGHT;
-    if (usedHeight + height > availableHeight && currentPage.length > 0) {
+    if (line.kind === "spacer" && (!currentPage.length || usedHeight + height > availableHeight)) continue;
+    const requiredHeight = height + (line.kind === "heading" ? BODY_LINE_HEIGHT : 0);
+    if (usedHeight + requiredHeight > availableHeight && currentPage.length > 0) {
       pages.push(currentPage);
       currentPage = [];
       usedHeight = 0;
@@ -150,30 +161,30 @@ export async function generateMedicalSummaryPdf(
     canvas.height = PAGE_HEIGHT;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("PDF page rendering is not available in this browser.");
-    drawHeader(context, kyc.patientBasics.fullName, generatedDate, pageIndex + 1);
+    drawHeader(context, kyc.patientBasics.fullName, generatedDate, pageIndex + 1, language);
     let y = CONTENT_TOP;
 
     for (const line of pages[pageIndex]) {
       if (line.kind === "heading") {
         context.fillStyle = "#1e3a8a";
-        context.font = "700 29px 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
+        context.font = summaryFont(700, 29);
         context.fillText(line.text, MARGIN_X, y + 28);
         y += 54;
       } else if (line.kind === "spacer") {
         y += 22;
       } else {
         context.fillStyle = "#1e293b";
-        context.font = "500 25px 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
+        context.font = summaryFont(500, 25);
         context.fillText(line.text, MARGIN_X + 10, y + 26);
         y += BODY_LINE_HEIGHT;
       }
     }
 
-    context.font = "500 21px 'Noto Sans', 'Noto Sans Devanagari', sans-serif";
+    context.font = summaryFont(500, 21);
     context.fillStyle = "#64748b";
-    context.fillText("Private patient-owned document", MARGIN_X, PAGE_HEIGHT - 58);
+    context.fillText(language === "ne" ? "बिरामीको निजी कागजात" : "Private patient-owned document", MARGIN_X, PAGE_HEIGHT - 58);
     context.textAlign = "right";
-    context.fillText("Share only with a healthcare professional you choose.", PAGE_WIDTH - MARGIN_X, PAGE_HEIGHT - 58);
+    context.fillText(language === "ne" ? "आफूले रोजेको स्वास्थ्यकर्मीसँग मात्र साझा गर्नुहोस्।" : "Share only with a healthcare professional you choose.", PAGE_WIDTH - MARGIN_X, PAGE_HEIGHT - 58);
     const pngBytes = new Uint8Array(await (await canvasToPng(canvas)).arrayBuffer());
     const png = await pdf.embedPng(pngBytes);
     const page = pdf.addPage([595.28, 841.89]);

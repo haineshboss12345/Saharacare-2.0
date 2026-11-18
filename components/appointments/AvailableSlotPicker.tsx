@@ -1,4 +1,5 @@
 "use client";
+import { LocalizedDateInput } from "@/components/ui/LocalizedInputs";
 
 import { useEffect, useMemo, useState } from "react";
 import { Clock3 } from "lucide-react";
@@ -67,7 +68,7 @@ export function AvailableSlotPicker({
         <label htmlFor={`${idPrefix}-date`} className="mb-2 block font-bold">
           {t("selectDate")}
         </label>
-        <input
+        <LocalizedDateInput
           id={`${idPrefix}-date`}
           type="date"
           value={date}

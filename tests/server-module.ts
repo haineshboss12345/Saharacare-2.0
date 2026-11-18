@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import NepaliDate from "nepali-date-converter";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,6 +36,9 @@ export function loadServerModule(
       require(specifier: string) {
         if (Object.hasOwn(mocks, specifier)) return mocks[specifier];
         if (specifier === "server-only") return {};
+        // Pure, table-based calendar conversion is real; all network/credential
+        // dependencies remain explicitly mocked and fail closed below.
+        if (specifier === "nepali-date-converter") return { __esModule: true, default: NepaliDate };
         if (specifier.startsWith("@/")) return load(resolve(root, `${specifier.slice(2)}.ts`));
         if (specifier.startsWith(".")) return load(resolve(dirname(filename), `${specifier}.ts`));
         throw new Error(`Unmocked test dependency: ${specifier}`);

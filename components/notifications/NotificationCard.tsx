@@ -4,10 +4,12 @@ import { useActionState } from "react";
 import { CalendarCheck2, CalendarClock, CalendarX2, CheckCheck, Clock3, Pill, TriangleAlert } from "lucide-react";
 import { markNotificationReadAction } from "@/app/actions/notifications";
 import { Button } from "@/components/ui/Button";
-import { formatDoseDate, formatDoseTimestamp } from "@/lib/dose-config";
+import { formatDoseTimestamp } from "@/lib/dose-config";
+import { relativeDay } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 import type { AppNotification, NotificationActionState } from "@/types";
 import { useApp } from "@/components/providers/AppProvider";
+import { medicationNotificationDetails } from "@/lib/i18n/notifications";
 
 const initialState: NotificationActionState = { status: "idle", message: "" };
 
@@ -31,8 +33,12 @@ export function NotificationCard({ notification }: { notification: AppNotificati
       : notification.type === "appointment_cancelled"
         ? t("appointmentCancelledNotification")
         : null;
-  const title = appointmentMessage ? t("appointmentNotificationTitle") : notification.title;
-  const message = appointmentMessage ?? notification.message;
+  const medicineTitle = notification.type === "medication_taken" ? "medicationTakenTitle" : notification.type === "medication_late" ? "medicationLateTitle" : "medicationMissedTitle";
+  const medicineMessage = notification.type === "medication_taken" ? "medicationTakenMessage" : notification.type === "medication_late" ? "medicationLateMessage" : "medicationMissedMessage";
+  const title = appointmentMessage ? t("appointmentNotificationTitle") : language === "ne" ? t(medicineTitle) : notification.title;
+  const details = language === "ne" ? medicationNotificationDetails(notification) : null;
+  const detailKey = notification.type === "medication_taken" ? "noticeDoseTakenDetails" : notification.type === "medication_late" ? "noticeDoseLateDetails" : "noticeDoseMissedDetails";
+  const message = appointmentMessage ?? (language === "ne" ? details ? t(detailKey, details) : t(medicineMessage) : notification.message);
 
   return (
     <article className={cn(
@@ -51,7 +57,7 @@ export function NotificationCard({ notification }: { notification: AppNotificati
         </div>
         <p className="mt-2 text-base leading-relaxed text-muted">{message}</p>
         <p className="mt-2 text-sm font-semibold text-muted">
-          {formatDoseDate(notification.created_at, language)} · {formatDoseTimestamp(notification.created_at, language)}
+          {relativeDay(notification.created_at, language)} · {formatDoseTimestamp(notification.created_at, language)}
         </p>
         {!notification.read ? (
           <form action={action} className="mt-3">

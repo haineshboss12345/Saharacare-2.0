@@ -1,3 +1,4 @@
+import { formatDate, formatTime } from "@/lib/i18n/format";
 import type { DoseStatus, TodayDose } from "@/types";
 import type { Language } from "@/types";
 
@@ -130,20 +131,11 @@ export function deriveDoseStatus(
 }
 
 export function formatDoseTimestamp(value: string, language: Language = "en") {
-  return new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-US", {
-    timeZone: SAHARACARE_TIME_ZONE,
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
+  return formatTime(value, language);
 }
 
 export function formatDoseDate(value: string, language: Language = "en") {
-  return new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-US", {
-    timeZone: SAHARACARE_TIME_ZONE,
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date(value));
+  return formatDate(value, language, true);
 }
 
 export function countDoseStatuses(doses: TodayDose[]) {

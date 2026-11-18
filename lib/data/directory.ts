@@ -5,8 +5,8 @@ import { isAppointmentUuid } from "@/lib/appointment-utils";
 import { hospitalBookingDemoEnabled, hospitalBookingTestEnabled } from "@/lib/directory/demo-environment";
 import { parseDirectoryMatches, parseDirectorySpecialties, type DirectorySpecialty, type DirectoryFilters, type DirectoryMatch } from "@/lib/directory/contracts";
 
-export async function getDirectorySpecialties(): Promise<{ data: DirectorySpecialty[]; error: string | null }> {
-  const supabase = await createClient();
+export async function getDirectorySpecialties(client?: Awaited<ReturnType<typeof createClient>>): Promise<{ data: DirectorySpecialty[]; error: string | null }> {
+  const supabase = client ?? await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { data: [], error: "Please sign in to browse the directory." };
   const { data, error } = await supabase.rpc("get_directory_specialties");
@@ -22,7 +22,7 @@ export async function getDirectorySpecialties(): Promise<{ data: DirectorySpecia
   return specialties ? { data: specialties, error: null } : { data: [], error: "The specialty catalog is temporarily unavailable." };
 }
 
-export async function getDirectoryMatches(filters: DirectoryFilters = {}): Promise<{
+export async function getDirectoryMatches(filters: DirectoryFilters = {}, client?: Awaited<ReturnType<typeof createClient>>): Promise<{
   data: DirectoryMatch[];
   error: string | null;
 }> {
@@ -34,7 +34,7 @@ export async function getDirectoryMatches(filters: DirectoryFilters = {}): Promi
     return { data: [], error: "Invalid directory filters." };
   }
 
-  const supabase = await createClient();
+  const supabase = client ?? await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { data: [], error: "Please sign in to browse the directory." };
 

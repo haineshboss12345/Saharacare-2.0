@@ -1,6 +1,7 @@
 import { en } from "./en";
 import { ne } from "./ne";
 import type { Language } from "@/types";
+import { localizeDigits } from "./format";
 
 export const dictionaries = { en, ne };
 export type TranslationKey = keyof typeof en;
@@ -17,7 +18,7 @@ export function translate(
 
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (
     Object.prototype.hasOwnProperty.call(values, name)
-      ? String(values[name])
+      ? typeof values[name] === "number" ? localizeDigits(values[name], language) : String(values[name])
       : match
   ));
 }

@@ -41,6 +41,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+html[lang="ne"] :is(h1, h2, h3, h4, button, summary, label, .eyebrow) {
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+html[lang="ne"] :is(button, label, summary, p) { overflow-wrap: anywhere; }
+
 button, a, input, select, textarea { outline: none; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   box-shadow: 0 0 0 4px rgba(47, 160, 149, 0.3);
@@ -80,7 +86,7 @@ input::placeholder, textarea::placeholder { color: rgb(var(--muted) / 0.72); }
 }
 
 @media (max-width: 360px) {
-  .patient-ui { font-size: min(var(--patient-text), 20px); }
+  .patient-ui { overflow-wrap: anywhere; }
 }
 
 /* Booking-only reference layout. Existing home, navigation and global tokens stay intact. */

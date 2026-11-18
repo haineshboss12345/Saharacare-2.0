@@ -73,6 +73,7 @@ export default function SettingsPage() {
           </Card>
 
           {profile.role === "patient" ? <PushReminderSettings /> : null}
+          {profile.role === "patient" ? <Card className="p-5"><Link href="/settings/medication-history" className="inline-flex min-h-12 items-center font-bold text-primary">{app.t("recentMedicationHistory")} →</Link></Card> : null}
 
           <Card className="p-5 md:p-6">
             <h2 className="text-2xl font-extrabold">{app.t("accessibility")}</h2>

@@ -20,6 +20,7 @@ import { getDeterministicSafetyReply } from "@/lib/chat/safety";
 import { createClient } from "@/lib/supabase/server";
 import { readBoundedJson, RequestBodyError } from "@/lib/request-body";
 import { handleBookingGuidance } from "@/lib/chat/booking-guidance";
+import { translate } from "@/lib/i18n/index";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
     const safetyReply = getDeterministicSafetyReply(latestQuestion);
 
     if (safetyReply) {
-      return textResponse(safetyReply.message, 200, requestId);
+      return textResponse(parsed.value.language === "ne" ? translate("ne", safetyReply.kind === "emergency" ? "assistantSafetyEmergency" : safetyReply.kind === "app_action" ? "assistantSafetyAction" : "assistantSafetyDose") : safetyReply.message, 200, requestId);
     }
 
     const providerMetadata = getChatProviderMetadata();
@@ -143,7 +144,7 @@ export async function POST(request: Request) {
       providerStream = await provider.streamText({
         messages: parsed.value.messages,
         context,
-        systemInstruction: SAHARACARE_CHAT_INSTRUCTIONS,
+        systemInstruction: SAHARACARE_CHAT_INSTRUCTIONS + (parsed.value.language === "ne" ? "\nReply in clear everyday Nepali, in Devanagari. English medical names may be retained; explain them simply. Do not change language because a symptom uses an English word." : parsed.value.language === "en" ? "\nReply in English." : ""),
         maxOutputTokens: 700,
         signal: request.signal,
       });
@@ -180,7 +181,7 @@ export async function POST(request: Request) {
 
           if (!emittedText && !request.signal.aborted) {
             controller.enqueue(encoder.encode(
-              "The assistant could not produce a response. Please try again.",
+              parsed.value.language === "ne" ? translate("ne", "assistantUnavailable") : "The assistant could not produce a response. Please try again.",
             ));
           }
         } catch (error) {
@@ -198,7 +199,7 @@ export async function POST(request: Request) {
             );
             if (!emittedText) {
               controller.enqueue(encoder.encode(
-                "The assistant is temporarily unavailable. Please try again.",
+                parsed.value.language === "ne" ? translate("ne", "assistantUnavailable") : "The assistant is temporarily unavailable. Please try again.",
               ));
             }
           }

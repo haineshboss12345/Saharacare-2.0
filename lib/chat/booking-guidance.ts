@@ -20,11 +20,11 @@ function uncertain(specialties: DirectorySpecialty[]): BookingGuidance {
   return { urgency: "uncertain", clarification: "severity", specialtyIds: specialties.some(s => s.id === "general-medicine") ? ["general-medicine"] : [] };
 }
 
-export async function handleBookingGuidance(request: Request, rawPayload: unknown, requestId: string): Promise<Response> {
+export async function handleBookingGuidance(request: Request, rawPayload: unknown, requestId: string, client?: Awaited<ReturnType<typeof createClient>>): Promise<Response> {
   const input = parseBookingGuidanceRequest(rawPayload);
   if (!input) return respond(result({ status: "invalid_request" }), requestId, 400);
   try {
-    const supabase = await createClient();
+    const supabase = client ?? await createClient();
     const actor = await getAuthenticatedChatActor(supabase);
     const { data: profile, error } = await supabase.from("profiles").select("account_status").eq("id", actor.id).maybeSingle();
     if (error) return respond(result({ status: "denied" }), requestId, 503);
@@ -39,7 +39,7 @@ export async function handleBookingGuidance(request: Request, rawPayload: unknow
     if (!limit.allowed) return respond(result({ status: "rate_limited" }), requestId, 429, { "Retry-After": String(limit.retryAfterSeconds) });
 
     let catalog;
-    try { catalog = await getDirectorySpecialties(); } catch { catalog = { data: [], error: "unavailable" }; }
+    try { catalog = await getDirectorySpecialties(client); } catch { catalog = { data: [], error: "unavailable" }; }
     if (catalog.error) return respond(result({ status: "directory_error" }), requestId, 503);
     const specialties = catalog.data;
     if (!specialties.length) return respond(result({ status: "catalog_empty" }), requestId);
@@ -102,7 +102,7 @@ export async function handleBookingGuidance(request: Request, rawPayload: unknow
     // This is the sole provider source. No model provider IDs or names accepted;
     // no provider descriptions, sponsorship or payments enter the model request.
     let matches;
-    try { matches = await getDirectoryMatches({ specialtyIds: guidance.specialtyIds }); }
+    try { matches = await getDirectoryMatches({ specialtyIds: guidance.specialtyIds }, client); }
     catch { matches = { data: [], error: "unavailable" }; }
     if (matches.error) return respond(result({ status: "directory_error", guidance, source, specialties }), requestId, 503);
     // Defense against a contract regression: never widen beyond selected IDs.

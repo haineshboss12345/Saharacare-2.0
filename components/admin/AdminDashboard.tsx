@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/i18n/format";
 
 import { useMemo, useState } from "react";
 import {
@@ -130,7 +131,7 @@ function CaregiverList({ caregivers }: { caregivers: AdminDirectoryCaregiver[] }
 
 function DoctorList({ doctors }: { doctors: AdminDirectoryDoctor[] }) {
   const { language, t } = useApp();
-  const formatter = useMemo(() => new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en", { dateStyle: "medium" }), [language]);
+  const formatter = useMemo(() => ({ format: (value: Date) => formatDate(value, language) }), [language]);
 
   if (doctors.length === 0) return <EmptyList message={t("noDoctorsFound")} />;
 

@@ -1,4 +1,5 @@
 "use client";
+import { formatMoney, formatDate, formatDateTime, localizeDigits, formatZone } from "@/lib/i18n/format";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -113,8 +114,8 @@ export function ServiceDemo() {
   const paid = state.payments.find(payment => payment.bookingId === paymentId);
   const callBooking = state.bookings.find(item => item.id === callId);
   const callDoctor = DEMO_DOCTORS.find(item => item.id === callBooking?.doctorId);
-  const money = (value: number) => new Intl.NumberFormat(language === "ne" ? "ne-NP" : "en-NP", { style: "currency", currency: "NPR", maximumFractionDigits: 0 }).format(value);
-  const formatDay = (day: string) => new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-NP", { timeZone: DEMO_ZONE, month: "short", day: "numeric", year: "numeric" }).format(new Date(`${day}T12:00:00+05:45`));
+  const money = (value: number) => formatMoney(value, "NPR", language);
+  const formatDay = (day: string) => formatDate(day, language);
   const title: TranslationKey = screen === "home" ? "serviceDemoTitle" : screen === "book" ? step === 1 ? "serviceDemoChooseDoctor" : step === 2 ? "serviceDemoChooseTime" : "serviceDemoReview"
     : screen === "records" ? "serviceDemoRecords" : screen === "payments" ? "serviceDemoPayments" : screen === "followup" ? "serviceDemoFollowup" : screen === "medicine" ? "serviceDemoMedicine" : inCall ? "serviceDemoCall" : "serviceDemoWaiting";
 
@@ -193,7 +194,7 @@ export function ServiceDemo() {
               <p className="font-bold text-primary">{t(statusKeys[booking.status])}</p>
               <h3 className="text-lg font-bold">{bookedDoctor.name[language]}</h3>
               <p>{hospital.name[language]} · {t(booking.mode === "video" ? "serviceDemoVideo" : "serviceDemoHospital")}</p>
-              <p>{formatDay(booking.day)} · {booking.time} · {DEMO_ZONE}</p>
+              <p>{formatDay(booking.day)} · {localizeDigits(booking.time, language)} · {formatZone(DEMO_ZONE, language)}</p>
               <p>{t(booking.person === "self" ? "serviceDemoSelf" : "serviceDemoFamily")} · {money(bookedDoctor.fee)}</p>
               {booking.status === "confirmed" && booking.mode === "hospital" ? <div className="rounded-lg bg-surface-mint p-3">
                 <p className="font-bold">{t("serviceDemoToken", { token: booking.token ?? "" })}</p>
@@ -239,12 +240,12 @@ export function ServiceDemo() {
           <p className="font-semibold">{doctor?.name[language]} · {facility?.name[language]}</p>
           <label className="block space-y-1 font-semibold">{t("serviceDemoFor")}<select disabled={!!editingId} className="field-control" value={draft.person} onChange={event => updateDraft({ person: event.target.value as DemoDraft["person"] })}><option value="self">{t("serviceDemoSelf")}</option><option value="family">{t("serviceDemoFamily")}</option></select></label>
           <label className="block space-y-1 font-semibold">{t("serviceDemoDate")}<select className="field-control" value={draft.day} onChange={event => updateDraft({ day: event.target.value, time: "" })}>{[1, 2, 3].map(offset => <option key={offset} value={demoDate(offset)}>{formatDay(demoDate(offset))}</option>)}</select></label>
-          <p className="font-semibold">{DEMO_ZONE}</p>
+          <p className="font-semibold">{formatZone(DEMO_ZONE, language)}</p>
           <fieldset><legend className="mb-2 font-semibold">{t("serviceDemoTime")}</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{DEMO_TIMES.map(time => { const occupied = state.bookings.some(booking => booking.id !== editingId && booking.status !== "cancelled" && booking.day === draft.day && booking.time === time && (booking.doctorId === draft.doctorId || booking.person === draft.person)); return <label key={time} className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 p-2 ${occupied ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${draft.time === time ? "border-primary bg-surface-mint" : "border-border"}`}><input type="radio" name="demo-time" value={time} disabled={occupied} checked={draft.time === time} onChange={() => updateDraft({ time })} /><span className="font-bold">{time}{occupied ? <span className="block text-sm">{t("serviceDemoSlotTaken")}</span> : null}</span></label>; })}</div></fieldset>
           <div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={() => editingId ? navigate("home") : setStep(1)}>{t("serviceDemoBack")}</Button><Button disabled={!draft.time} onClick={() => { setConsent(false); setStep(3); }}>{t("serviceDemoNext")}</Button></div>
         </> : null}
         {step === 3 && doctor && facility ? <>
-          <div className="space-y-2"><p className="text-xl font-bold">{doctor.name[language]}</p><p>{t(specialtyKeys[doctor.specialty])} · {facility.name[language]}</p><p>{formatDay(draft.day)} · {draft.time} · {DEMO_ZONE}</p><p>{t(draft.person === "self" ? "serviceDemoSelf" : "serviceDemoFamily")}</p><p>{t(draft.mode === "video" ? "serviceDemoVideo" : "serviceDemoHospital")}</p><p className="font-bold">{t("serviceDemoFee")}: {money(doctor.fee)}</p><p className="text-muted">{t("serviceDemoPurpose")}</p></div>
+          <div className="space-y-2"><p className="text-xl font-bold">{doctor.name[language]}</p><p>{t(specialtyKeys[doctor.specialty])} · {facility.name[language]}</p><p>{formatDay(draft.day)} · {draft.time} · {formatZone(DEMO_ZONE, language)}</p><p>{t(draft.person === "self" ? "serviceDemoSelf" : "serviceDemoFamily")}</p><p>{t(draft.mode === "video" ? "serviceDemoVideo" : "serviceDemoHospital")}</p><p className="font-bold">{t("serviceDemoFee")}: {money(doctor.fee)}</p><p className="text-muted">{t("serviceDemoPurpose")}</p></div>
           <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border p-3"><input type="checkbox" className="mt-1 h-6 w-6 shrink-0" checked={consent} onChange={event => setConsent(event.target.checked)} /><span>{t("serviceDemoConsent")}</span></label>
           <div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={() => setStep(draft.instant ? 1 : 2)}>{t("serviceDemoBack")}</Button><Button disabled={!consent} onClick={submitBooking}>{t(editingId ? "serviceDemoReschedule" : "serviceDemoBook")}</Button></div>
         </> : null}
@@ -270,14 +271,14 @@ export function ServiceDemo() {
 
       {screen === "followup" ? <section className="space-y-4"><p>{t("serviceDemoFollowupHelp")}</p>
         {!state.bookings.some(booking => booking.status === "completed") ? <p>{t("serviceDemoNoPrescription")}</p> : null}
-        {state.bookings.filter(booking => booking.status === "completed").map(booking => <article key={booking.id} className="space-y-3 rounded-xl border bg-card p-4"><h2 className="text-xl font-bold">{DEMO_DOCTORS.find(item => item.id === booking.doctorId)!.name[language]}</h2><p>{t("serviceDemoFollowupUntil", { date: new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-NP", { timeZone: DEMO_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(booking.completedAt! + 7 * 86400000)) })} · {DEMO_ZONE}</p>{demoFollowupAvailable(booking) ? <Button disabled={followups.includes(booking.id)} onClick={() => { setFollowups(previous => [...previous, booking.id]); setNotice("serviceDemoFollowupSent"); }}>{t("serviceDemoFollowupRequest")}</Button> : <p>{t("serviceDemoFollowupExpired")}</p>}</article>)}
+        {state.bookings.filter(booking => booking.status === "completed").map(booking => <article key={booking.id} className="space-y-3 rounded-xl border bg-card p-4"><h2 className="text-xl font-bold">{DEMO_DOCTORS.find(item => item.id === booking.doctorId)!.name[language]}</h2><p>{t("serviceDemoFollowupUntil", { date: formatDateTime(new Date(booking.completedAt! + 7 * 86400000), language) })} · {formatZone(DEMO_ZONE, language)}</p>{demoFollowupAvailable(booking) ? <Button disabled={followups.includes(booking.id)} onClick={() => { setFollowups(previous => [...previous, booking.id]); setNotice("serviceDemoFollowupSent"); }}>{t("serviceDemoFollowupRequest")}</Button> : <p>{t("serviceDemoFollowupExpired")}</p>}</article>)}
         {followups.map(id => <article key={id} className="space-y-3 rounded-xl border bg-card p-4"><p>{t("serviceDemoFollowupSent")}</p>{replies.includes(id) ? <p role="status">{t("serviceDemoFollowupReply")}</p> : <Button variant="secondary" onClick={() => setReplies(previous => [...previous, id])}>{t("serviceDemoReply")}</Button>}</article>)}
       </section> : null}
 
       {screen === "payments" ? <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-6">
         <div className="rounded-xl bg-surface-mint p-4"><p>{t("serviceDemoWallet")}</p><p className="text-2xl font-bold">{money(state.wallet)}</p></div>
         <p className="text-muted">{t("serviceDemoPaymentNotice")}</p>
-        <label className="block space-y-1 font-semibold">{t("serviceDemoSelectBooking")}<select className="field-control" value={paymentId} onChange={event => selectPayment(event.target.value)}><option value="">{t("serviceDemoSelectBooking")}</option>{state.bookings.filter(booking => ["requested", "confirmed", "completed"].includes(booking.status) || state.payments.some(payment => payment.bookingId === booking.id)).map(booking => <option key={booking.id} value={booking.id}>{DEMO_DOCTORS.find(item => item.id === booking.doctorId)!.name[language]} · {booking.day} {booking.time}</option>)}</select></label>
+        <label className="block space-y-1 font-semibold">{t("serviceDemoSelectBooking")}<select className="field-control" value={paymentId} onChange={event => selectPayment(event.target.value)}><option value="">{t("serviceDemoSelectBooking")}</option>{state.bookings.filter(booking => ["requested", "confirmed", "completed"].includes(booking.status) || state.payments.some(payment => payment.bookingId === booking.id)).map(booking => <option key={booking.id} value={booking.id}>{DEMO_DOCTORS.find(item => item.id === booking.doctorId)!.name[language]} · {booking.day} {localizeDigits(booking.time, language)}</option>)}</select></label>
         {paid ? <div className="space-y-3"><p role="status" className="font-bold text-success">{t(paid.refunded ? "serviceDemoRefunded" : "serviceDemoPaid")} · {money(paid.amount)}</p><Button variant="secondary" onClick={() => {
           const receipt = new Blob([`SaharaCare HACKATHON DEMO — NOT A REAL PAYMENT\n${JSON.stringify(paid, null, 2)}`], { type: "text/plain" }); const url = URL.createObjectURL(receipt); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `DEMO-receipt-${paid.bookingId}.txt`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         }}>{t("serviceDemoReceipt")}</Button></div> : paymentBooking ? <>

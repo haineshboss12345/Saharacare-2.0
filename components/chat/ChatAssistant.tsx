@@ -108,6 +108,7 @@ export function ChatAssistant({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: requestMessages,
+          language,
           patientId: viewerRole === "caregiver" ? selectedPatientId : null,
         }),
         signal: controller.signal,

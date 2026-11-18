@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/i18n/format";
 
 import Link from "next/link";
 import {
@@ -19,7 +20,7 @@ import { countDoseStatuses, formatDoseTimestamp } from "@/lib/dose-config";
 import type { LinkedCaregiver, TodayDose } from "@/types";
 
 export function TodayProgressCard({ doses }: { doses: TodayDose[] }) {
-  const { t } = useApp();
+  const { t, language } = useApp();
   const counts = countDoseStatuses(doses);
   const completed = counts.taken;
   const total = doses.length;
@@ -29,15 +30,15 @@ export function TodayProgressCard({ doses }: { doses: TodayDose[] }) {
     <Card className="h-full min-w-0 p-5 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="eyebrow">{t("today")}</p><h2 className="mt-1 text-2xl font-extrabold">{t("todaysProgress")}</h2></div>
-        <strong className="text-2xl text-primary">{progress}%</strong>
+        <strong className="text-2xl text-primary">{formatNumber(progress, language)}%</strong>
       </div>
       <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-label={t("progressPercent", { percent: progress })}>
         <div className="h-full rounded-full bg-success transition-[width]" style={{ width: `${progress}%` }} />
       </div>
       <div className="mt-5 grid grid-cols-3 gap-2 break-words text-center">
-        <div className="rounded-2xl bg-green-50 p-3 dark:bg-green-950/30"><Check className="mx-auto text-success" /><strong className="mt-1 block text-xl">{counts.taken}</strong><span className="text-sm text-muted">{t("taken")}</span></div>
-        <div className="rounded-2xl bg-blue-50 p-3 dark:bg-blue-950/30"><Clock3 className="mx-auto text-primary" /><strong className="mt-1 block text-xl">{counts.scheduled}</strong><span className="text-sm text-muted">{t("upcoming")}</span></div>
-        <div className="rounded-2xl bg-amber-50 p-3 dark:bg-amber-950/30"><TriangleAlert className="mx-auto text-amber-700" /><strong className="mt-1 block text-xl">{counts.late + counts.missed}</strong><span className="text-sm text-muted">{t("needsAttention")}</span></div>
+        <div className="rounded-2xl bg-green-50 p-3 dark:bg-green-950/30"><Check className="mx-auto text-success" /><strong className="mt-1 block text-xl">{formatNumber(counts.taken, language)}</strong><span className="text-sm text-muted">{t("taken")}</span></div>
+        <div className="rounded-2xl bg-blue-50 p-3 dark:bg-blue-950/30"><Clock3 className="mx-auto text-primary" /><strong className="mt-1 block text-xl">{formatNumber(counts.scheduled, language)}</strong><span className="text-sm text-muted">{t("upcoming")}</span></div>
+        <div className="rounded-2xl bg-amber-50 p-3 dark:bg-amber-950/30"><TriangleAlert className="mx-auto text-amber-700" /><strong className="mt-1 block text-xl">{formatNumber(counts.late + counts.missed, language)}</strong><span className="text-sm text-muted">{t("needsAttention")}</span></div>
       </div>
     </Card>
   );
@@ -54,7 +55,7 @@ export function UpcomingRemindersCard({ doses }: { doses: TodayDose[] }) {
     <Card className="h-full min-w-0 p-5 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="eyebrow">{t("medicineReminders")}</p><h2 className="mt-1 text-2xl font-extrabold">{t("upcomingToday")}</h2></div>
-        <Link href={doses.length > 0 ? "#today-schedule" : "/patient/medicines"} className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline">{t("viewSchedule")}</Link>
+        <Link href="/patient/medicines" className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline">{t("viewSchedule")}</Link>
       </div>
       {upcoming.length === 0 ? (
         <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-muted dark:bg-slate-900">{t(doses.length === 0 ? "noDosesToday" : "noUpcomingDoses")}</p>

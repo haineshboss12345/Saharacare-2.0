@@ -1,3 +1,4 @@
+import { formatTime } from "@/lib/i18n/format";
 import type { Medication, MedicationSchedule } from "@/types";
 import type { Language } from "@/types";
 
@@ -14,11 +15,7 @@ export const WEEKDAYS = [
 export function formatMedicationTime(value: string, language: Language = "en") {
   const [hours = "0", minutes = "0"] = value.split(":");
   const date = new Date(Date.UTC(2020, 0, 1, Number(hours), Number(minutes)));
-  return new Intl.DateTimeFormat(language === "ne" ? "ne-NP" : "en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  }).format(date);
+  return formatTime(date, language, "UTC");
 }
 
 export function inputTime(value: string) {

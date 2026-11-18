@@ -1,4 +1,6 @@
 "use client";
+import { ConsultationEstimate } from "./ConsultationEstimate";
+import { formatZone } from "@/lib/i18n/format";
 
 import { useActionState, useCallback, useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
@@ -149,7 +151,7 @@ function DirectAppointmentRequestForm({
 
       <div hidden={step === "doctor" || showingReview} className="space-y-4">
       <p className="font-bold">{directoryMatch?.display_name ?? currentProvider}</p>
-      <p>{t("bookingLocalTime", { zone: quote?.timeZone ?? APPOINTMENT_TIME_ZONE })}</p>
+      <p>{t("bookingLocalTime", { zone: formatZone(quote?.timeZone ?? APPOINTMENT_TIME_ZONE, language) })}</p>
       <AvailableSlotPicker
         doctorId={doctorId}
         date={date}
@@ -204,7 +206,7 @@ function DirectAppointmentRequestForm({
           <div><dt className="text-base text-muted">{t("selectDoctor")}</dt><dd className="font-bold">{currentProvider}</dd></div>
           <div><dt className="text-base text-muted">{t("bookingHospital")}</dt><dd>{currentFacility}</dd></div>
           <div><dt className="text-sm text-muted">{t("selectDate")}</dt><dd>{formatAppointmentDate(selectedSlot, language)} · {formatAppointmentTime(selectedSlot, language)} · {quote?.timeZone ?? APPOINTMENT_TIME_ZONE}</dd></div>
-          <div><dt className="text-sm text-muted">{t("guidanceFee")}</dt><dd>{quote?.feeAmount == null ? `${t("guidanceFeeUnknown")}${quote?.currency ? ` (${quote.currency})` : ""}` : `${quote.currency} ${quote.feeAmount}`}</dd></div>
+          <div><dt className="text-sm text-muted">{t("guidanceFee")}</dt><dd><ConsultationEstimate fee={quote?.feeAmount} currency={quote?.currency} /></dd></div>
           <div><dt className="text-base text-muted">{t("bookingVisitReason")}</dt><dd>{t(getAppointmentPurposeKey(purpose) ?? "reasonOther")}</dd></div>
           {note ? <div><dt className="text-sm text-muted">{t("optionalNote")}</dt><dd>{note}</dd></div> : null}
         </dl>

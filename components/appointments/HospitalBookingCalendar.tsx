@@ -1,4 +1,6 @@
 "use client";
+import { adToBS, formatDate, formatZone, formatNumber, formatWeekday } from "@/lib/i18n/format";
+import { LocalizedDateInput } from "@/components/ui/LocalizedInputs";
 
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
@@ -65,11 +67,11 @@ export function HospitalBookingCalendar({ selection, patientId, date, selectedSl
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <label className="min-w-0 flex-1 space-y-2 font-bold" htmlFor="hospital-booking-week"><span className="block">{t("hbWeekStarting")}</span>
-        <input id="hospital-booking-week" className="field-control min-w-0 text-base" type="date" min={today} max={lastDate} value={week} onChange={event => { if (bookingDateWindow(event.target.value).length) setWeek(event.target.value); }} />
+        <LocalizedDateInput id="hospital-booking-week" className="field-control min-w-0 text-base" type="date" min={today} max={lastDate} value={week} onChange={event => { if (bookingDateWindow(event.target.value).length) setWeek(event.target.value); }} />
       </label>
       <div className="flex gap-2"><Button type="button" variant="secondary" size="icon" disabled={week <= today || loading} aria-label={t("hbPreviousWeek")} onClick={() => moveWeek(-7)}><ChevronLeft aria-hidden="true" /></Button><Button type="button" variant="secondary" size="icon" disabled={bookingDateWindow(week)[6] >= lastDate || loading} aria-label={t("hbNextWeek")} onClick={() => moveWeek(7)}><ChevronRight aria-hidden="true" /></Button></div>
     </div>
-    <p className="flex items-center gap-2 text-[0.85em] text-muted"><Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />{t("bookingLocalTime", { zone: bookingZone })}</p>
+    <p className="flex items-center gap-2 text-[0.85em] text-muted"><Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />{t("bookingLocalTime", { zone: formatZone(bookingZone, language) })}</p>
     <div aria-live="polite" aria-busy={loading}>
       {loading ? <div className="space-y-3" role="status"><p>{t("loadingAvailableTimes")}</p>{[0, 1, 2].map(key => <div key={key} className="h-24 animate-pulse rounded-2xl bg-blue-50 motion-reduce:animate-none" />)}</div>
         : error ? <div role="alert" className="hb-notice space-y-3"><p>{t("availableTimesError")}</p>{retry}</div>
@@ -80,8 +82,8 @@ export function HospitalBookingCalendar({ selection, patientId, date, selectedSl
             const disabled = Boolean(day.error) || day.slots.length === 0;
             return <button key={day.date} type="button" aria-pressed={date === day.date} disabled={disabled} onClick={() => onDateChange(day.date)}
               className={cn("hb-date-card", date === day.date && "hb-selected")}>
-              <span className="hb-date-tile"><span className="text-[1.6em] font-extrabold leading-none">{new Intl.DateTimeFormat(locale, { timeZone: bookingZone, day: "2-digit" }).format(instant)}</span><span className="mt-1 text-[0.7em] font-bold uppercase">{new Intl.DateTimeFormat(locale, { timeZone: bookingZone, weekday: "short" }).format(instant)}</span></span>
-              <span className="min-w-0 flex-1"><span className="block font-bold">{new Intl.DateTimeFormat(locale, { timeZone: bookingZone, year: "numeric", month: "short", day: "numeric" }).format(instant)}</span><span className={cn("mt-1 block text-[0.8em]", disabled ? "text-muted" : "font-semibold text-primary")}>
+              <span className="hb-date-tile"><span className="text-[1.6em] font-extrabold leading-none">{language === "ne" ? formatNumber(adToBS(day.date)?.date ?? Number(day.date.slice(-2)), language) : new Intl.DateTimeFormat(locale, { timeZone: bookingZone, day: "2-digit" }).format(instant)}</span><span className="mt-1 text-[0.7em] font-bold uppercase">{formatWeekday(day.date, language, true)}</span></span>
+              <span className="min-w-0 flex-1"><span className="block font-bold">{formatDate(day.date, language)}</span><span className={cn("mt-1 block text-[0.8em]", disabled ? "text-muted" : "font-semibold text-primary")}>
                 {day.error ? t("hbDateUnavailable") : day.slots.length ? t("hbSlotsCount", { count: day.slots.length }) : t("hbNoSlots")}
               </span></span>{date === day.date ? <Check className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />}
             </button>;

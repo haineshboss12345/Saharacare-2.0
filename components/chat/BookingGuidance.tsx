@@ -1,4 +1,6 @@
 "use client";
+import { ConsultationEstimate } from "@/components/appointments/ConsultationEstimate";
+import { formatMoney } from "@/lib/i18n/format";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useApp } from "@/components/providers/AppProvider";
@@ -168,9 +170,10 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
                 <span className="min-w-0 space-y-1"><span className="block font-bold">{provider.display_name}</span>
                   <span className="block">{language === "ne" ? provider.specialty_name_ne : provider.specialty_name_en}</span>
                   {provider.facility_name ? <span className="block">{provider.facility_name}</span> : null}
-                  <span className="block">{t("guidanceFee")}: {provider.fee_amount === null ? t("guidanceFeeUnknown") : `${provider.currency} ${provider.fee_amount}`}</span>
+                  <span className="block">{t("guidanceFee")}: {provider.fee_amount === null ? t("guidanceFeeUnknown") : formatMoney(provider.fee_amount, provider.currency, language)}</span>
                 </span>
               </label>
+              <ConsultationEstimate fee={provider.fee_amount} currency={provider.currency} />
               {provider.is_sponsored ? <p className="mt-2 font-bold">{language === "ne" ? provider.sponsorship_label_ne : provider.sponsorship_label_en}</p> : null}
               {provider.is_demo ? <p className="mt-2 text-sm text-muted">{t("integratedSampleNotice")}</p> : null}
               <details><summary className="min-h-12 cursor-pointer py-2 font-bold">{t("bookingViewDetails")}</summary>
@@ -187,7 +190,7 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
           {result.providers.filter(provider => provider.provider_type !== "doctor").map(provider => <div key={`${provider.provider_id}:${provider.specialty_id}`} className="space-y-2 rounded-xl border p-3">
             <p className="font-bold">{provider.display_name}</p><p>{provider.public_address}</p>
             {provider.is_sponsored ? <p className="font-bold">{language === "ne" ? provider.sponsorship_label_ne : provider.sponsorship_label_en}</p> : null}
-            <p>{t("bookingContactOnly")}</p><p>{t("guidanceFee")}: {provider.fee_amount === null ? t("guidanceFeeUnknown") : `${provider.currency} ${provider.fee_amount}`}</p>
+            <p>{t("bookingContactOnly")}</p><p>{t("guidanceFee")}: {provider.fee_amount === null ? t("guidanceFeeUnknown") : formatMoney(provider.fee_amount, provider.currency, language)}</p>
             {provider.public_phone ? <a className="flex min-h-12 items-center underline" href={`tel:${provider.public_phone.replace(/[^+0-9]/g, "")}`}>{t("bookingCallContact")}: {provider.public_phone}</a> : null}
             {provider.public_email ? <a className="flex min-h-12 items-center underline" href={`mailto:${encodeURIComponent(provider.public_email)}`}>{provider.public_email}</a> : null}
             {!provider.public_phone && !provider.public_email ? <p>{t("bookingContactUnavailable")}</p> : null}

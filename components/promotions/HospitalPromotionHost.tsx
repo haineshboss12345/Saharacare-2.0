@@ -20,7 +20,7 @@ function Artwork({ src, alt }: { src: string; alt: string }) {
 }
 export function HospitalPromotionHost({ promotions }: { promotions: HospitalPromotion[] }) {
   const path = usePathname();
-  const clinicalConversation = path.startsWith("/patient/appointments");
+  const clinicalConversation = path.startsWith("/patient/appointments") || path.startsWith("/patient/assistant") || path.startsWith("/caregiver/patient/") || path.startsWith("/caregiver/assistant");
   const { t, reducedMotion } = useApp();
   const systemReducedMotion = useReducedMotion();
   const [selected, setSelected] = useState<HospitalPromotion | null>(null);
@@ -46,6 +46,7 @@ export function HospitalPromotionHost({ promotions }: { promotions: HospitalProm
         <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
           <p className="text-sm text-muted">{t("hospitalPromotionLabel")}</p>
           <p className="font-bold">{selected.hospitalName}</p>
+          <Image src={selected.imageUrl} alt={selected.imageAlt ?? selected.hospitalName} width={90} height={60} unoptimized className="mt-2 h-14 w-24 rounded bg-white object-contain" />
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">

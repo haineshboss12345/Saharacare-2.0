@@ -7,8 +7,8 @@ test("production samples require explicit production-demo permission as well as 
   const cases: [Record<string, string>, number][] = [
     [{ NODE_ENV: "production", HOSPITAL_PROMOTIONS_DEMO: "true" }, 0],
     [{ NODE_ENV: "production", HOSPITAL_PROMOTIONS_ALLOW_PRODUCTION_DEMO: "true" }, 0],
-    [{ NODE_ENV: "production", HOSPITAL_PROMOTIONS_DEMO: "true", HOSPITAL_PROMOTIONS_ALLOW_PRODUCTION_DEMO: "true" }, 3],
-    [{ NODE_ENV: "development", HOSPITAL_PROMOTIONS_DEMO: "true" }, 3], [{ NODE_ENV: "development" }, 0],
+    [{ NODE_ENV: "production", HOSPITAL_PROMOTIONS_DEMO: "true", HOSPITAL_PROMOTIONS_ALLOW_PRODUCTION_DEMO: "true" }, 1],
+    [{ NODE_ENV: "development", HOSPITAL_PROMOTIONS_DEMO: "true" }, 1], [{ NODE_ENV: "development" }, 0],
   ];
   for (const [environment, expected] of cases) {
     const module = loadServerModule("lib/promotions/config.ts", {}, environment);

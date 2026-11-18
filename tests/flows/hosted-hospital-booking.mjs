@@ -48,6 +48,7 @@ try {
     booking_review:{ requestId,confirmed:true,providerId:match.provider_id,affiliationId:match.affiliation_id,specialtyId:match.specialty_id,
       facilityId:match.facility_id,providerName:match.display_name,facilityName:match.facility_name,feeAmount:Number(match.fee_amount),currency:match.currency,timeZone:'Asia/Kathmandu' } });
   const slotsFor = async (who, match, day) => must(await who.session.rpc('get_directory_booking_slots', { provider_id:match.provider_id,affiliation_id:match.affiliation_id,specialty_id:match.specialty_id,appointment_date:day,requested_patient_id:who.id }), 'slots');
+  if(!process.argv.some(arg=>arg.startsWith('--manage-only=')||arg.startsWith('--cancel-check='))) {
   const quote = await slotsFor(patient,matches[0],date(4)); assert.ok(quote.slots.length);
   if(!process.argv.includes('--ui-only')) {
   stage='concurrent_slot_race';
@@ -71,6 +72,7 @@ try {
   const forbidden = argsFor(patient,matches[0],conflictStart);forbidden.appointment_patient_id=other.id;
   assert.ok((await patient.session.rpc('book_appointment',forbidden)).error);
   pass('independent hosted same-slot race: one save; concurrent retry: same ID; fee tamper, impersonation and anon denied');
+  }
   }
 
   stage = 'browser';
@@ -128,7 +130,7 @@ try {
         assert.ok(dimensions.every(rect=>rect.w>=43.5&&rect.h>=43.5));
         const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false},p.sessionId);await writeFile(join(output,`booking-${width}-${language}-${step}.png`),Buffer.from(shot.data,'base64'));
       };
-      const advance=async(step)=>{await until(p,`document.querySelector('.hb-actions button')&&!document.querySelector('.hb-actions button').disabled`);await evaluate(p,`document.querySelector('.hb-actions button').click()`);await until(p,`document.querySelector('.hb-header p')?.textContent.includes(${JSON.stringify(String(step))})`);};
+      const advance=async(step)=>{await until(p,`document.querySelector('.hb-actions button')&&!document.querySelector('.hb-actions button').disabled`);await evaluate(p,`document.querySelector('.hb-actions button').click()`);await until(p,`document.querySelector('.hb-header p')?.textContent.replace(/[०-९]/g,digit=>String("०१२३४५६७८९".indexOf(digit))).includes(${JSON.stringify(String(step))})`);};
       await snapshot(1);await evaluate(p,`[...document.querySelectorAll('.hb-hospital-card')].find(el=>el.textContent.includes(${JSON.stringify(matches[index%2].facility_name)})).click()`);await advance(2);
       await snapshot(2);await evaluate(p,`document.querySelector('.hb-department').click()`);await advance(3);
       await snapshot(3);await evaluate(p,`document.querySelector('.hb-doctor-card').click()`);await advance(4);
@@ -140,13 +142,16 @@ try {
     }
   } else if(cancellationId) {
     stage='native_cancel_check';
+    const cancelLanguage=process.argv.includes('--cancel-language=ne')?'ne':'en',labels=cancelLanguage==='ne'?ne:en;
+    await evaluate(p,`localStorage.setItem('saharacare-language',${JSON.stringify(cancelLanguage)})`);
     assert.match(cancellationId,/^[a-f0-9-]{36}$/);
     const row=must(await patient.session.from('appointments').select('patient_id,doctor_id,status').eq('id',cancellationId).single(),'cancel_owner');
     assert.equal(row.patient_id,patient.id);assert.ok(matches.some(match=>match.doctor_profile_id===row.doctor_id));assert.equal(row.status,'requested');
     await send('Page.navigate',{url:base+'/patient/appointments/'+cancellationId},p.sessionId);
     await until(p,`document.querySelector('input[name=appointmentId]')`);
-    acceptDialogs=true;await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(en.cancelAppointment)}).click()`);
-    await until(p,`document.body.textContent.includes(${JSON.stringify(en.appointmentCancelled)})`);acceptDialogs=false;
+    await until(p,`document.documentElement.lang===${JSON.stringify(cancelLanguage)}&&[...document.querySelectorAll('button')].some(button=>button.textContent.trim()===${JSON.stringify(labels.cancelAppointment)}&&Object.keys(button).some(key=>key.startsWith('__reactProps')))`);
+    acceptDialogs=true;await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(labels.cancelAppointment)}).click()`);
+    await until(p,`document.body.textContent.includes(${JSON.stringify(labels.appointmentCancelled)}) || [...document.querySelectorAll('span')].some(el=>el.textContent.trim()===${JSON.stringify(labels.statusCancelled)})`);acceptDialogs=false;
     assert.equal(must(await patient.session.from('appointments').select('status,cancelled_by').eq('id',cancellationId).single(),'cancel_persisted').cancelled_by,patient.id);
     pass('real early-page native cancellation persists actor and cancelled status');
   } else if(process.argv.includes('--conflict-check')) {
@@ -181,7 +186,7 @@ try {
     } finally {must(await other.session.rpc('cancel_appointment',{target_appointment_id:competing.appointment_id}),'conflict_cleanup');}
   } else {
   const next=async()=>{await until(p,`document.querySelector('.hb-actions button') && !document.querySelector('.hb-actions button').disabled`);await evaluate(p,`document.querySelector('.hb-actions button').click()`);};
-  const at=step=>until(p,`document.querySelector('.hb-header p')?.textContent.includes(${JSON.stringify(String(step))})`);
+  const at=step=>until(p,`document.querySelector('.hb-header p')?.textContent.replace(/[०-९]/g,digit=>String("०१२३४५६७८९".indexOf(digit))).includes(${JSON.stringify(String(step))})`);
   const kept=[];
   const managementIds=process.argv.find(arg=>arg.startsWith('--manage-only='))?.split('=')[1].split(',');
   if(managementIds) {
@@ -193,7 +198,7 @@ try {
       const match=matches.find(row=>row.doctor_profile_id===saved.doctor_id);assert.ok(match);
       kept.push({...saved,path:'/patient/appointments/'+id,match});
     }
-  } else for(const [index,[width,language]] of [[320,'en'],[375,'en'],[390,'en'],[320,'ne'],[375,'ne'],[390,'ne']].entries()) {
+  } else for(const [index,[width,language]] of [[320,'en'],[375,'en'],[390,'en'],[320,'ne'],[375,'ne'],[390,'ne']].filter(([width,language])=>!process.argv.some(arg=>arg.startsWith('--booking-cases='))||process.argv.find(arg=>arg.startsWith('--booking-cases=')).split('=')[1].split(',').includes(`${width}:${language}`)).entries()) {
     stage=`patient_flow_${width}_${language}`;
     await send('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true},p.sessionId);
     await evaluate(p,`localStorage.setItem('saharacare-language',${JSON.stringify(language)})`);
@@ -222,15 +227,18 @@ try {
     await send('Page.reload',{},p.sessionId);await until(p,`document.body.textContent.includes(${JSON.stringify(hospitalName)}) && document.querySelector('input[name=appointmentId]')`);
     assert.equal(await evaluate(p,`document.documentElement.scrollWidth<=innerWidth`),true);
     if(index<2)kept.push({...saved,path,match:matches[index%2]});else if(index===2) {
-      acceptDialogs=true;await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(en.cancelAppointment)}).click()`);acceptDialogs=false;
+      const labels=language==='ne'?ne:en;
+      acceptDialogs=true;await until(p,`[...document.querySelectorAll('button')].some(button=>button.textContent.trim()===${JSON.stringify(labels.cancelAppointment)}&&Object.keys(button).some(key=>key.startsWith('__reactProps')))`);await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(labels.cancelAppointment)}).click()`);acceptDialogs=false;
       // Revalidation can unmount management and display the persisted status pill instead of its toast.
-      await until(p,`document.body.textContent.includes(${JSON.stringify(en.appointmentCancelled)}) || [...document.querySelectorAll('span')].some(el=>el.textContent.trim()===${JSON.stringify(en.statusCancelled)})`);
+      await until(p,`document.body.textContent.includes(${JSON.stringify(labels.appointmentCancelled)}) || [...document.querySelectorAll('span')].some(el=>el.textContent.trim()===${JSON.stringify(labels.statusCancelled)})`);
       assert.equal(must(await patient.session.from('appointments').select('status,cancelled_by').eq('id',id).single(),'ui_cancelled').cancelled_by,patient.id);
     } else must(await patient.session.rpc('cancel_appointment',{target_appointment_id:id}),'cancel_extra');
     const shot=await send('Page.captureScreenshot',{format:'png'},p.sessionId);await writeFile(join(output,`real-${width}-${language}.png`),Buffer.from(shot.data,'base64'));
     pass(`${width}px ${language}: main hospital/department/doctor/time/review -> real server action -> Supabase row ${id} -> detail reload; no overflow`);
   }
   const saved=kept[0];
+  await evaluate(p,`localStorage.setItem('saharacare-language','en')`);
+  if(!process.argv.includes('--reschedule-only')){
   stage='idor';
   for(const who of [other,accounts.other_caregiver,accounts.other_doctor]) {
     assert.deepEqual(must(await who.session.from('appointments').select('id').eq('id',saved.id),'unrelated_read'),[]);
@@ -271,10 +279,13 @@ try {
   const unrelatedDoc=await page();await login(unrelatedDoc,accounts.other_doctor,'/doctor');
   assert.ok([403,404].includes(await evaluate(unrelatedDoc,`fetch(${JSON.stringify(filePath)}).then(response=>response.status)`)));
   pass('actual private file bytes authorized for assigned doctor and denied to unrelated doctor');
+  }
   stage='reschedule';
   await send('Page.navigate',{url:base+saved.path},p.sessionId);await until(p,`document.querySelector('input[name=appointmentId]')`);await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent==='English').click()`);await until(p,`document.documentElement.lang==='en'`);
-  await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(en.reschedule)}).click()`);await until(p,`document.querySelector('input[type=date]')`);await change(p,'input[type=date]',date(7));await until(p,`document.querySelector('input[name$="available-slot"]')`);await evaluate(p,`document.querySelector('input[name$="available-slot"]').click()`);
-  const replacement=await evaluate(p,`document.querySelector('input[name$="available-slot"]:checked').value`);await evaluate(p,`document.querySelector('input[type=date]').closest('form').requestSubmit()`);await until(p,`document.body.textContent.includes(${JSON.stringify(en.appointmentRescheduled)})`);
+  await until(p,`[...document.querySelectorAll('button')].some(button=>button.textContent.trim()===${JSON.stringify(en.reschedule)}&&Object.keys(button).some(key=>key.startsWith('__reactProps')))`);
+  stage='reschedule_open';await evaluate(p,`[...document.querySelectorAll('button')].find(button=>button.textContent.trim()===${JSON.stringify(en.reschedule)}).click()`);await until(p,`document.querySelector('input[type=date]')`);
+  stage='reschedule_slots';await change(p,'input[type=date]',date(7));await until(p,`document.querySelector('input[name$="available-slot"]')`);await evaluate(p,`document.querySelector('input[name$="available-slot"]').click()`);
+  stage='reschedule_submit';const replacement=await evaluate(p,`document.querySelector('input[name$="available-slot"]:checked').value`);await evaluate(p,`document.querySelector('input[type=date]').closest('form').requestSubmit()`);await until(p,`document.body.textContent.includes(${JSON.stringify(en.appointmentRescheduled)})`);
   assert.equal(Date.parse(must(await patient.session.from('appointments').select('starts_at').eq('id',saved.id).single(),'rescheduled_read').starts_at),Date.parse(replacement));
   await send('Page.navigate',{url:base+'/patient/appointments?followup='+saved.id},p.sessionId);await until(p,`document.querySelector('.hb-date-card')`);
   assert.equal(await evaluate(p,`document.body.textContent.includes(${JSON.stringify(saved.match.display_name)})`),true);

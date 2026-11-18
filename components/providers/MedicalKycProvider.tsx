@@ -11,6 +11,7 @@ import {
 import { createEmptyMedicalKyc } from "@/lib/medical-kyc/defaults";
 import { generateMedicalSummaryPdf } from "@/lib/medical-kyc/pdf";
 import type { MedicalKyc } from "@/lib/medical-kyc/types";
+import { useApp } from "@/components/providers/AppProvider";
 
 type GeneratedSummary = {
   file: File;
@@ -31,6 +32,7 @@ type MedicalKycContextValue = {
 const MedicalKycContext = createContext<MedicalKycContextValue | null>(null);
 
 export function MedicalKycProvider({ children }: { children: React.ReactNode }) {
+  const { language } = useApp();
   const [draft, setDraft] = useState<MedicalKyc>(() => createEmptyMedicalKyc());
   const [generatedSummary, setGeneratedSummary] = useState<GeneratedSummary | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -73,7 +75,7 @@ export function MedicalKycProvider({ children }: { children: React.ReactNode }) 
   const generateSummary = useCallback(async () => {
     setGenerating(true);
     try {
-      const file = await generateMedicalSummaryPdf(draft);
+      const file = await generateMedicalSummaryPdf(draft, { language });
       const result = {
         file,
         url: URL.createObjectURL(file),
@@ -87,7 +89,7 @@ export function MedicalKycProvider({ children }: { children: React.ReactNode }) 
     } finally {
       setGenerating(false);
     }
-  }, [draft]);
+  }, [draft, language]);
 
   const value = useMemo<MedicalKycContextValue>(() => ({
     draft,
