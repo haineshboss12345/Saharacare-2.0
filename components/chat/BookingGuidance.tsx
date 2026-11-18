@@ -8,6 +8,7 @@ import { symptomChips, type BookingGuidanceResponse, type SymptomChip } from "@/
 import { parseDirectoryMatches, parseDirectorySpecialties } from "@/lib/directory/contracts";
 import type { TranslationKey } from "@/lib/i18n";
 import { AppointmentRequestForm } from "@/components/appointments/AppointmentRequestForm";
+import { BookingVoiceInput } from "@/components/chat/BookingVoiceInput";
 
 const chipLabels: Record<SymptomChip, TranslationKey> = {
   leg_knee: "guidanceChipLeg", chest: "guidanceChipChest", fever_cold_fatigue: "guidanceChipFever",
@@ -46,6 +47,7 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
   const [selectedBooking, setSelectedBooking] = useState<string | null>(null);
   const [step, setStep] = useState<"care" | "doctors" | "booking">("care");
   const [help, setHelp] = useState(false);
+  const [inputMode, setInputMode] = useState<"text" | "voice">("text");
   const [answer, setAnswer] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const id = useId();
@@ -71,7 +73,7 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
   const selectedProvider = result.providers.find(provider => `${provider.affiliation_id}:${provider.specialty_id}` === selectedBooking);
   useEffect(() => { if (step !== "booking") headingRef.current?.focus(); }, [step]);
 
-  async function send(action: "guide" | "browse", event?: FormEvent) {
+  async function send(action: "guide" | "browse", event?: FormEvent, confirmedVoice?: string) {
     event?.preventDefault();
     if (pending || disabled) return;
     // Going back and continuing the unchanged selection must not destroy the
@@ -84,16 +86,18 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
     setPending(true);
     setCatalogLoading(false);
     setSelectedBooking(null);
-    const description = action === "guide" && answer.trim() ? `${symptoms}\n${answer.trim()}` : symptoms;
+    const mode = action === "browse" ? "text" : confirmedVoice !== undefined ? "voice" : inputMode;
+    setInputMode(mode);
+    const description = confirmedVoice ?? (action === "guide" && mode === "text" && answer.trim() ? `${symptoms}\n${answer.trim()}` : symptoms);
+    if (action === "guide") { setSymptoms(description); setAnswer(""); }
     try {
       const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-        body: JSON.stringify({ mode: "booking_guidance", action, symptoms: description, chip, patientId, specialtyId: action === "browse" ? manualSpecialty : null }),
+        body: JSON.stringify({ mode: "booking_guidance", action, inputMode: mode, symptoms: description, chip: mode === "voice" ? null : chip, patientId, specialtyId: action === "browse" ? manualSpecialty : null }),
       });
       const parsed = parseResponse(await response.json());
       if (!controller.signal.aborted) {
         setResult(parsed ?? { ...empty, status: "ai_unavailable" });
-        if (action === "guide" && parsed) { setSymptoms(description); setAnswer(""); }
-        if (action === "browse" && parsed && ["matches", "no_matches"].includes(parsed.status)) setStep("doctors");
+        if (parsed && (action === "browse" && ["matches", "no_matches"].includes(parsed.status) || mode === "voice" && parsed.status === "matches")) setStep("doctors");
       }
     } catch {
       if (!controller.signal.aborted) setResult(current => ({ ...current, status: "ai_unavailable", guidance: null, providers: [] }));
@@ -101,7 +105,7 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
   }
 
   const failure = ["directory_error", "ai_unavailable", "rate_limited", "invalid_request", "denied", "catalog_empty", "review_required"].includes(result.status);
-  const clarification = help && result.status === "clarification" ? result.guidance?.clarification : null;
+  const clarification = inputMode === "text" && help && result.status === "clarification" ? result.guidance?.clarification : null;
   return <Card className="min-w-0 space-y-5 p-4 text-lg leading-relaxed sm:p-6 [overflow-wrap:anywhere]">
     {step !== "booking" ? <header className="space-y-1">
       <p className="font-bold text-primary" aria-live="polite">{t("bookingStepCount", { step: step === "care" ? 1 : 2 })}</p>
@@ -113,8 +117,15 @@ export function BookingGuidance({ patientId, patientName, disabled }: { patientI
         <p>{t(statusLabels[result.status])}</p>
         {["directory_error", "ai_unavailable", "rate_limited", "invalid_request"].includes(result.status) ? <Button type="button" variant="secondary" disabled={disabled || catalogLoading} onClick={() => { if (result.specialties.length && (symptoms.trim() || lastActionRef.current === "browse")) void send(lastActionRef.current); else setCatalogAttempt(value => value + 1); }}>{t("bookingRetry")}</Button> : null}
       </div> : null}
+      {inputMode === "voice" && result.guidance?.urgency === "uncertain" && ["matches", "no_matches"].includes(result.status) ? <p role="status" className="rounded-xl border-2 border-warning p-3">{t("guidanceUncertain")}</p> : null}
+      {inputMode === "voice" && step === "care" && result.status === "no_matches" ? <p role="status">{t("guidanceNoMatches")}</p> : null}
+      {!patientId ? <div hidden={step !== "care"}>
+        <BookingVoiceInput disabled={pending || disabled || step !== "care"} patientId={patientId}
+          onConfirm={value => { setHelp(false); setChip(null); setAnswer(""); void send("guide", undefined, value); }}
+          onUseOptions={() => { setInputMode("text"); setHelp(true); setAnswer(""); setResult(current => ({ ...current, status: "ready", guidance: null, providers: [] })); }} />
+      </div> : null}
       {step === "care" ? <>
-        {help ? <>
+        {inputMode === "voice" ? <Button type="button" variant="secondary" className="w-full min-h-14" disabled={pending} onClick={() => { setInputMode("text"); setHelp(false); setResult(current => ({ ...current, status: "ready", guidance: null, providers: [] })); }}>{t("bookingChooseMyself")}</Button> : help ? <>
           <p className="rounded-xl border border-warning/40 p-3">{t("bookingBriefSafety")}</p>
           <form onSubmit={event => void send("guide", event)} className="space-y-4">
             {!clarification && result.status !== "matches" ? <div className="grid grid-cols-2 gap-2" aria-label={t("guidanceSymptoms")}>

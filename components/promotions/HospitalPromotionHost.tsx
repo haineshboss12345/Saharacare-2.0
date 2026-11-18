@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Building2 } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { Modal } from "@/components/ui/Modal";
@@ -18,6 +19,8 @@ function Artwork({ src, alt }: { src: string; alt: string }) {
   </div>;
 }
 export function HospitalPromotionHost({ promotions }: { promotions: HospitalPromotion[] }) {
+  const path = usePathname();
+  const clinicalConversation = path.startsWith("/patient/appointments");
   const { t, reducedMotion } = useApp();
   const systemReducedMotion = useReducedMotion();
   const [selected, setSelected] = useState<HospitalPromotion | null>(null);
@@ -26,12 +29,15 @@ export function HospitalPromotionHost({ promotions }: { promotions: HospitalProm
   const [gallery, setGallery] = useState(0);
   const appeared = useRef<() => void>(() => {});
   const returnFocus = useRef<HTMLElement | null>(null);
-  useEffect(() => presentLaunchPromotion(document, async () => promotions, (promotion, onAppeared) => {
+  useEffect(() => {
+    if (clinicalConversation) return;
+    return presentLaunchPromotion(document, async () => promotions, (promotion, onAppeared) => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     appeared.current = onAppeared; setSelected(promotion); setVisible(true);
-  }), [promotions]);
+    });
+  }, [promotions, clinicalConversation]);
   useEffect(() => { if (visible) appeared.current(); }, [visible]);
-  if (!selected || !visible) return null;
+  if (clinicalConversation || !selected || !visible) return null;
   const images = [{ imageUrl: selected.imageUrl, alt: selected.imageAlt }, ...(selected.galleryImages ?? [])];
   return <>
     <aside aria-label={t("hospitalPromotionLabel")} data-promotion-banner className="fixed bottom-[max(6.5rem,env(safe-area-inset-bottom))] end-3 z-40 w-[calc(100%-1.5rem)] max-w-sm rounded-xl border bg-card p-3 shadow-soft sm:bottom-6 sm:end-6">

@@ -45,20 +45,25 @@ export function getChatProviderMetadata() {
   };
 }
 
-export function getChatProvider() {
+/** Shared server-only Google client; never a Supabase/user client. */
+export function getGeminiClient() {
   const apiKey = requireGeminiApiKey(process.env.GEMINI_API_KEY);
-  const { model } = getChatProviderMetadata();
-
   if (!geminiClient || configuredApiKey !== apiKey) {
     geminiClient = new GoogleGenAI({ apiKey });
     configuredApiKey = apiKey;
   }
+  return geminiClient;
+}
+
+export function getChatProvider() {
+  const client = getGeminiClient();
+  const { model } = getChatProviderMetadata();
 
   return {
     name: "gemini" as const,
     model,
     async streamText(input: ChatProviderInput) {
-      const stream = await geminiClient!.models.generateContentStream({
+      const stream = await client.models.generateContentStream({
         model,
         contents: buildGeminiContents(input.messages, input.context),
         config: {

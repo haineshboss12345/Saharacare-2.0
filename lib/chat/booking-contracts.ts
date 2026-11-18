@@ -12,6 +12,7 @@ export type BookingGuidance = {
 export type BookingGuidanceRequest = {
   mode: "booking_guidance";
   action: "specialties" | "guide" | "browse";
+  inputMode: "text" | "voice";
   symptoms: string;
   chip: SymptomChip | null;
   patientId: string | null;
@@ -48,8 +49,9 @@ export function getUrgentGuidanceSignal(text: string): "emergency" | "urgent" | 
 
 export function parseBookingGuidanceRequest(value: unknown): BookingGuidanceRequest | null {
   if (!isObject(value) || value.mode !== "booking_guidance"
-    || Object.keys(value).some(key => !["mode", "action", "symptoms", "chip", "patientId", "specialtyId"].includes(key))
+    || Object.keys(value).some(key => !["mode", "action", "inputMode", "symptoms", "chip", "patientId", "specialtyId"].includes(key))
     || !["specialties", "guide", "browse"].includes(String(value.action))
+    || (value.inputMode !== undefined && value.inputMode !== "text" && value.inputMode !== "voice")
     || (value.symptoms !== undefined && typeof value.symptoms !== "string")
     || (typeof value.symptoms === "string" && value.symptoms.length > 2000)
     || (value.chip != null && !symptomChips.includes(value.chip as SymptomChip))
@@ -57,13 +59,13 @@ export function parseBookingGuidanceRequest(value: unknown): BookingGuidanceRequ
     || (value.specialtyId != null && !slug(value.specialtyId))) return null;
   const symptoms = typeof value.symptoms === "string" ? value.symptoms.trim() : "";
   if ((value.action === "guide" && !symptoms) || (value.action === "browse" && !slug(value.specialtyId))) return null;
-  return { mode: "booking_guidance", action: value.action as BookingGuidanceRequest["action"], symptoms,
+  return { mode: "booking_guidance", action: value.action as BookingGuidanceRequest["action"], inputMode: value.inputMode === "voice" ? "voice" : "text", symptoms,
     chip: (value.chip ?? null) as SymptomChip | null, patientId: (value.patientId ?? null) as string | null,
     specialtyId: (value.specialtyId ?? null) as string | null };
 }
 
 /** No prose/provider fields are permitted. Fabricated IDs/extra keys fail closed. */
-export function parseBookingGuidanceOutput(text: string, specialties: DirectorySpecialty[]): BookingGuidance | null {
+export function parseBookingGuidanceOutput(text: string, specialties: DirectorySpecialty[], inputMode: BookingGuidanceRequest["inputMode"] = "text"): BookingGuidance | null {
   if (text.length > 4000) return null;
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return null; }
@@ -76,14 +78,15 @@ export function parseBookingGuidanceOutput(text: string, specialties: DirectoryS
     || (raw.clarification !== null && !clarificationValues.includes(raw.clarification as typeof clarificationValues[number]))) return null;
   if ((raw.urgency === "emergency" || raw.urgency === "urgent") && (raw.specialtyIds.length || raw.clarification !== null)) return null;
   if (raw.urgency === "routine" && (!raw.specialtyIds.length || raw.clarification !== null)) return null;
-  if (raw.urgency === "uncertain" && raw.clarification === null) return null;
+  if (inputMode === "voice" && raw.clarification !== null) return null;
+  if (inputMode === "text" && raw.urgency === "uncertain" && raw.clarification === null) return null;
   return { urgency: raw.urgency as BookingGuidance["urgency"], specialtyIds: raw.specialtyIds as string[], clarification: raw.clarification as BookingGuidance["clarification"] };
 }
 
-export function bookingGuidanceSchema(specialties: DirectorySpecialty[]): Record<string, unknown> {
+export function bookingGuidanceSchema(specialties: DirectorySpecialty[], inputMode: BookingGuidanceRequest["inputMode"] = "text"): Record<string, unknown> {
   return { type: "object", additionalProperties: false, required: ["urgency", "specialtyIds", "clarification"], properties: {
     urgency: { type: "string", enum: urgencyValues },
     specialtyIds: { type: "array", maxItems: 3, items: { type: "string", enum: specialties.map(s => s.id) } },
-    clarification: { anyOf: [{ type: "string", enum: clarificationValues }, { type: "null" }] },
+    clarification: inputMode === "voice" ? { type: "null" } : { anyOf: [{ type: "string", enum: clarificationValues }, { type: "null" }] },
   } };
 }

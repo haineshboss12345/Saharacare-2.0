@@ -5,7 +5,7 @@ import { safeAIProviderDiagnostic } from "@/lib/chat/gemini-adapter";
 import { checkChatRateLimit } from "@/lib/chat/rate-limit";
 import { getDirectoryMatches, getDirectorySpecialties } from "@/lib/data/directory";
 import { createClient } from "@/lib/supabase/server";
-import { BOOKING_GUIDANCE_INSTRUCTIONS, getBookingUrgencyFloor } from "@/lib/chat/booking-safety";
+import { BOOKING_GUIDANCE_INSTRUCTIONS, BOOKING_VOICE_GUIDANCE_INSTRUCTIONS, getBookingUrgencyFloor } from "@/lib/chat/booking-safety";
 import { bookingGuidanceSchema, parseBookingGuidanceOutput, parseBookingGuidanceRequest, getUrgentGuidanceSignal,
   type BookingGuidance, type BookingGuidanceResponse } from "@/lib/chat/booking-contracts";
 import type { DirectorySpecialty } from "@/lib/directory/contracts";
@@ -61,8 +61,8 @@ export async function handleBookingGuidance(request: Request, rawPayload: unknow
         const stream = await provider.streamText({
           messages: [{ role: "user", content: JSON.stringify({ symptoms: input.symptoms, selectedChip: input.chip }) }],
           context: JSON.stringify({ allowedSpecialties: specialties }),
-          systemInstruction: BOOKING_GUIDANCE_INSTRUCTIONS, maxOutputTokens: 400, signal: request.signal,
-          responseJsonSchema: bookingGuidanceSchema(specialties),
+          systemInstruction: input.inputMode === "voice" ? BOOKING_VOICE_GUIDANCE_INSTRUCTIONS : BOOKING_GUIDANCE_INSTRUCTIONS, maxOutputTokens: 400, signal: request.signal,
+          responseJsonSchema: bookingGuidanceSchema(specialties, input.inputMode),
         });
         for await (const chunk of stream) {
           if (request.signal.aborted) throw new Error("Request cancelled");
@@ -74,7 +74,7 @@ export async function handleBookingGuidance(request: Request, rawPayload: unknow
         if (urgentSignal === "emergency" || urgentSignal === "urgent") {
           return respond(result({ status: urgentSignal, source: "ai", guidance: { urgency: urgentSignal, specialtyIds: [], clarification: null } }), requestId);
         }
-        const validated = parseBookingGuidanceOutput(text, specialties);
+        const validated = parseBookingGuidanceOutput(text, specialties, input.inputMode);
         if (!validated) {
           return respond(result({ status: "ai_unavailable", specialties, guidance: uncertain(specialties) }), requestId, 503);
         }
@@ -89,10 +89,13 @@ export async function handleBookingGuidance(request: Request, rawPayload: unknow
         return respond(result({ status: guidance.urgency, guidance, source }), requestId);
       }
       if (guidance.urgency === "uncertain") {
-        // Only cautious General Medicine can be suggested while uncertain. Do
-        // not query routine providers until the user clarifies or browses manually.
+        // Uncertainty never becomes a routine/safe assessment. Voice is a single
+        // pass: offer only configured General Medicine as an explicitly uncertain
+        // starting point. Text keeps its existing targeted clarification flow.
         const general = uncertain(specialties).specialtyIds;
-        return respond(result({ status: "clarification", guidance: { ...guidance, specialtyIds: general }, source, specialties }), requestId);
+        if (input.inputMode !== "voice") return respond(result({ status: "clarification", guidance: { ...guidance, specialtyIds: general }, source, specialties }), requestId);
+        guidance = { ...guidance, specialtyIds: general, clarification: null };
+        if (!general.length) return respond(result({ status: "no_matches", guidance, source, specialties }), requestId);
       }
     }
 
