@@ -25,7 +25,7 @@ const names = ['getDirectoryBookingDatesAction', 'getDirectoryBookingSlotsAction
 const transport = `const call=async(name,args)=>{const r=await fetch('/fixture-actions/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});if(!r.ok)throw Error('Local fixture failed');return r.json()};\n`
   + names.map(name => `export const ${name}=(...args)=>call('${name}',${name.endsWith('AppointmentAction') ? '[args[0],[...args[1].entries()]]' : 'args'});`).join('\n');
 const compiled = await build({ entryPoints: [resolve('tests/flows/hospital-booking-preview.tsx')], write: false, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, plugins: [{ name: 'local-fixture-boundaries', setup(builder) {
-  const paths = /^(@\/app\/actions\/(appointments|hospital-booking)|next\/(link|image|navigation)|@\/components\/contacts\/ContactsSection|@\/components\/realtime\/NotificationRealtime|@\/lib\/supabase\/client)$/;
+  const paths = /^(@\/app\/actions\/(appointments|hospital-booking)|next\/(link|image|navigation)|@\/components\/realtime\/NotificationRealtime|@\/lib\/supabase\/client)$/;
   builder.onResolve({ filter: paths }, args => ({ path: args.path, namespace: 'fixture' }));
   builder.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
     let contents = transport;
@@ -33,7 +33,6 @@ const compiled = await build({ entryPoints: [resolve('tests/flows/hospital-booki
     if (args.path === 'next/image') contents = "import React from 'react';export default function Image({priority,fill,...props}){return React.createElement('img',props)}";
     if (args.path === 'next/navigation') contents = "export const usePathname=()=>location.pathname;export const useRouter=()=>({replace:path=>location.assign(path),refresh:()=>location.reload()})";
     if (args.path.endsWith('NotificationRealtime')) contents = 'export function NotificationRealtime(){return null}';
-    if (args.path.endsWith('ContactsSection')) contents = 'export function ContactsSection(){return null}';
     if (args.path.endsWith('supabase/client')) contents = 'export function createClient(){return {auth:{signOut:async()=>({error:null})}}}';
     if (args.path.endsWith('hospital-booking')) contents = "export const getHospitalBookingDirectoryAction=()=>fetch('/fixture-directory').then(r=>r.json())";
     return { contents, loader: 'jsx', resolveDir: process.cwd() };

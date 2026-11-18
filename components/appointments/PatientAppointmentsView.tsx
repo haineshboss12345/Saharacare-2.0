@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Appointment } from "@/types";
 import { useApp } from "@/components/providers/AppProvider";
 import { BookingGuidance } from "@/components/chat/BookingGuidance";
 import { HospitalBookingFlow } from "@/components/appointments/HospitalBookingFlow";
 import type { DirectoryMatch } from "@/lib/directory/contracts";
 
-export function PatientAppointmentsView({ directoryMatches = [], directoryError = null, initialMatch, followup = false, patient }: { appointments: Appointment[]; doctors: Array<{ id: string; full_name: string }>; directoryMatches?: DirectoryMatch[]; directoryError?: string | null; initialMatch?: DirectoryMatch; followup?: boolean; patient?: { id: string; full_name: string } }) {
+export function PatientAppointmentsView({ directoryMatches = [], directoryError = null, initialMatch, followup = false, patient }: { directoryMatches?: DirectoryMatch[]; directoryError?: string | null; initialMatch?: DirectoryMatch; followup?: boolean; patient?: { id: string; full_name: string } }) {
   const { t } = useApp();
   const [showHelper, setShowHelper] = useState(false);
   useEffect(() => {

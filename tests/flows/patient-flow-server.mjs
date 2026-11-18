@@ -39,8 +39,8 @@ export const bookAppointmentAction=(state,form)=>call('bookAppointmentAction',[s
 export const rescheduleAppointmentAction=(state,form)=>call('rescheduleAppointmentAction',[state,[...form.entries()]]);
 export const cancelAppointmentAction=(state,form)=>call('cancelAppointmentAction',[state,[...form.entries()]]);`;
 const compiled=await build({entryPoints:[resolve('tests/flows/patient-flow-preview.tsx')],write:false,bundle:true,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'explicit-fixture-boundaries',setup(builder){
-  builder.onResolve({filter:/^(@\/app\/actions\/appointments|next\/link|@\/components\/contacts\/ContactsSection)$/},args=>({path:args.path,namespace:'fixture'}));
-  builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='next/link'?"import React from 'react';export default function Link({href,children,...props}){return React.createElement('a',{...props,href},children)}":args.path.includes('ContactsSection')?'export function ContactsSection(){return null}':transport,loader:'jsx',resolveDir:process.cwd()}));
+  builder.onResolve({filter:/^(@\/app\/actions\/appointments|next\/link)$/},args=>({path:args.path,namespace:'fixture'}));
+  builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='next/link'?"import React from 'react';export default function Link({href,children,...props}){return React.createElement('a',{...props,href},children)}":transport,loader:'jsx',resolveDir:process.cwd()}));
 }}]});
 const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script><title>Disposable patient-flow test</title></head><body><div id="root"></div></body></html>';
 const config=loadTailwindConfig(resolve('tailwind.config.ts'));

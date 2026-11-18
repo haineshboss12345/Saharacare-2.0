@@ -1,5 +1,13 @@
 # SaharaCare partner directory and booking handoff
 
+## Copy cleanup — 2026-11-18
+
+Removed unsupported missing-migration diagnoses from three English loading errors. Chat welcome copy now says saved medication plan rather than clinically ambiguous “verified” (EN/NE). README Android summary now matches the documented test-signed preview; replaced obsolete phase commentary on fictional contacts. No features, demo data, safety disclosures or clinical/booking rules removed. Earlier verification entries below are historical, not fresh release guarantees.
+
+## Authorized unused-code cleanup — 2026-11-18
+
+Removed 12 unused web components: AppointmentSuccess, ActivityFeed, AlertCard, CurrentMedicineCard, MedicineTimeline, StockProgress, LargeButton, PrimaryButton and the orphan ContactsSection/ContactCard/CallConfirmationModal/EmergencyButton chain. Updated obsolete fixture stubs/callers (including ignored local mobile-review preview). Removed unused patient appointments/doctors view props and Home recentHistory prop; weekly analytics remains. Patient appointments no longer calls or fails on unused getDoctors; own appointments/Auth remain for follow-up validation. Added regression coverage. Demo routes, active AppointmentRequestForm/TodayDoseTimeline/reminder cards, native app and database rules unchanged. Deleted source remains recoverable from Git HEAD. Typecheck, lint, 183/183 tests, diff whitespace check and production build PASS; no new live booking/device test. React review retained existing state/accessibility and reduced unused server serialization. No commit/push requested for cleanup.
+
 ## Final web dashboard adjustments — 2026-11-18
 
 Patient appointments now retain the existing hospital/AI booking flows without the legacy “Already know your doctor”, contacts directory or visits list. Home keeps the compact next-care cards and adds `PatientVisits.tsx` using existing `AppointmentCard` detail/cancel/reschedule actions; old visits collapse below. Today’s timeline and medication history are removed from Home; patient-only Settings links `/settings/medication-history`, backed by existing own-patient analytics/RLS. Existing medicine actions, quick actions and navigation remain.

@@ -19,3 +19,15 @@ test("requested sections move without deleting history, appointment controls or 
   assert.match(source("components/patient/PatientVisits.tsx"), /<AppointmentCard/);
   assert.doesNotMatch(source("components/appointments/PatientAppointmentsView.tsx"), /bookingOtherDoctor|ContactsSection|<AppointmentCard/);
 });
+
+test("appointments no longer depend on the unused doctors query and home omits unused history props", () => {
+  const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const page = source("app/patient/appointments/page.tsx");
+  assert.doesNotMatch(page, /getDoctors|doctors\.error|doctors=/);
+  assert.match(page, /getAppointments\(\)/);
+  assert.match(page, /source\.directory_affiliation_id/);
+  assert.match(page, /requireProfile\(\)/);
+  assert.doesNotMatch(source("components/appointments/PatientAppointmentsView.tsx"), /appointments:|doctors:/);
+  assert.doesNotMatch(source("app/patient/page.tsx"), /recentHistory=/);
+  assert.match(source("app/patient/page.tsx"), /weeklyAdherence=\{analyticsResult\.data\.weekly\}/);
+});

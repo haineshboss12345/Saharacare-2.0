@@ -33,7 +33,6 @@ export default async function PatientHomePage() {
       caregiverLinks={linkingResult.data.links}
       todayDoses={doseResult.data}
       weeklyAdherence={analyticsResult.data.weekly}
-      recentHistory={analyticsResult.data.history}
       appointments={appointments.data}
       doctors={doctors.data}
       appointmentsUnavailable={Boolean(appointments.error)}

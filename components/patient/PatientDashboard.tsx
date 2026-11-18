@@ -13,7 +13,6 @@ import { getPatientHomeSummary } from "@/lib/patient-home";
 import type {
   AdherenceSummary,
   Appointment,
-  DoseHistoryItem,
   LinkedCaregiver,
   Medication,
   TodayDose,
@@ -33,7 +32,6 @@ export function PatientDashboard({
   caregiverLinks: LinkedCaregiver[];
   todayDoses: TodayDose[];
   weeklyAdherence: AdherenceSummary;
-  recentHistory: DoseHistoryItem[];
   appointments?: Appointment[];
   doctors?: { id: string; full_name: string }[];
   appointmentsUnavailable?: boolean;

@@ -1,6 +1,6 @@
 # SaharaCare
 
-Native Android work is in `apps/mobile`. It is a real React Native client, **not a website wrapper**, but is currently a partial preview—not yet a Play-ready signed app. See [Android setup, actual checks and release blockers](docs/android-app.md). The existing Next.js web application below is preserved.
+The web app uses Next.js. `apps/mobile` contains a separate React Native Android preview with a test-signed APK; it is not ready for Play Store release. See [Android setup and limitations](docs/android-app.md).
 
 SaharaCare is a Next.js App Router application for patient medication tracking, linked family-caregiver monitoring, real patient-doctor appointments, and patient-controlled temporary medical-file sharing. Supabase provides authentication, Postgres data, row-level security, private Storage, caregiver linking, medication schedules, dose history, adherence, notifications, and Realtime updates.
 

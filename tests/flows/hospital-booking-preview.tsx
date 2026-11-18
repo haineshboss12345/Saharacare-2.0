@@ -15,6 +15,6 @@ void fetch('/fixture-state').then(response => response.json()).then((data: { app
   const detail = data.appointments.find(appointment => location.pathname.endsWith(appointment.id));
   createRoot(document.getElementById('root')!).render(<AppProvider><CurrentUserProvider profile={data.profile}><AppShell>
     <p className="mb-4 text-xs text-muted">Local demo preview · simulated sign-in · disposable SQL data</p>
-    {detail ? <AppointmentCard appointment={detail} /> : params.get('entry') === 'provider' ? <HospitalBookingFlow initialMatch={data.matches[0]} patient={data.profile} /> : <PatientAppointmentsView appointments={data.appointments} doctors={data.matches.map(match => ({ id: match.doctor_profile_id!, full_name: match.display_name }))} directoryMatches={data.matches} patient={data.profile} />}
+    {detail ? <AppointmentCard appointment={detail} /> : params.get('entry') === 'provider' ? <HospitalBookingFlow initialMatch={data.matches[0]} patient={data.profile} /> : <PatientAppointmentsView directoryMatches={data.matches} patient={data.profile} />}
   </AppShell></CurrentUserProvider></AppProvider>);
 });

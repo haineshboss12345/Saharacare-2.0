@@ -11,6 +11,16 @@ import { medicationNotificationDetails } from "../lib/i18n/notifications";
 import type { AppNotification } from "../types";
 import { loadServerModule } from "./server-module";
 
+test("patient copy does not invent database diagnoses or clinical verification", () => {
+  for (const key of ["linkedPatientsError", "medicationPlanError", "todayDoseError"] as const) {
+    assert.doesNotMatch(en[key], /migration|Phase \d/i);
+  }
+  for (const dictionary of [en, ne]) {
+    assert.doesNotMatch(dictionary.patientChatWelcome, /verified|प्रमाणित/i);
+    assert.doesNotMatch(dictionary.caregiverChatWelcome, /verified|प्रमाणित/i);
+  }
+});
+
 test("all translations are nonempty, synchronized and preserve every interpolation placeholder", () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(ne).sort());
   for (const key of Object.keys(en) as Array<keyof typeof en>) {
